@@ -146,13 +146,13 @@ Besides the NixOS hosts, this flake exposes standalone Home Manager configuratio
 On a machine where `home-manager` is not yet installed, run it straight from its flake:
 
 ```bash
-nix run github:nix-community/home-manager/release-26.05 -- switch --flake github:rvillebro/nix-config#rav@home -b backup
+nix run github:nix-community/home-manager/release-26.11 -- switch --flake github:rvillebro/nix-config#rav@home -b backup
 ```
 
 If you have the repo cloned locally (e.g. when testing changes), point `--flake` at the checkout instead:
 
 ```bash
-nix run github:nix-community/home-manager/release-26.05 -- switch --flake .#rav@home -b backup
+nix run github:nix-community/home-manager/release-26.11 -- switch --flake .#rav@home -b backup
 ```
 
 `-b backup` renames existing files that would be overwritten to `<file>.backup` instead of aborting the switch.
@@ -167,6 +167,6 @@ home-manager switch --flake .#rav@home -b backup
 
 ## Notes
 
-- The release branch in the `nix run` command (`release-26.05`) must match the `home-manager` input pinned in `flake.lock`.
+- The release branch in the `nix run` command (`release-26.11`) must match the `home-manager` input pinned in `flake.lock`.
 - Home Manager does not update flake inputs automatically; run `nix flake update` in the repo before switching to pick up newer revisions.
 
