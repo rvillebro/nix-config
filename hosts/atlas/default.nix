@@ -29,14 +29,37 @@
     };
   };
 
+  # CUDA binary cache for NVIDIA packages (extra-*, so it appends to the
+  # caches already set in the shared base profile).
+  nix.settings = {
+    extra-substituters = ["https://cache.nixos-cuda.org"];
+    extra-trusted-public-keys = [
+      "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+    ];
+  };
+
   virtualisation.libvirtd.enable = true;
+
+  # NVIDIA GPU (headless compute). `open` requires Turing (RTX 20xx) or
+  # newer; older cards need `open = false`. Kept explicit: the module
+  # refuses to guess for driver >= 560.
+  services.xserver.videoDrivers = ["nvidia"];
+  hardware.graphics.enable = true;
+  hardware.nvidia = {
+    open = true;
+    # Keeps the driver loaded on the headless box, avoiding init latency
+    # and headless edge cases.
+    nvidiaPersistenced = true;
+  };
+  # Lets Docker/Podman expose the GPU via `--device nvidia.com/gpu=all`.
+  hardware.nvidia-container-toolkit.enable = true;
 
   users.users.rav = {
     isNormalUser = true;
     description = "Rasmus Villebro";
-    extraGroups = ["wheel" "libvirtd"];
+    extraGroups = ["wheel" "libvirtd" "networkmanager"];
   };
   home-manager.users.rav = import ../../users/rav/atlas.nix;
 
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }

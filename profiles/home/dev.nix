@@ -1,10 +1,6 @@
 # Dev home profile: shared headless tooling for every User.
-{pkgs, ...}: let
-  mattpocock-skills = fetchGit {
-    url = "https://github.com/mattpocock/skills.git";
-    rev = "24fe0ef7737efae15c87225755e9f6f5965e4888";
-  };
-in {
+{pkgs, ...}:
+{
   home = {
     sessionVariables = {
       PI_SKIP_VERSION_CHECK = "1";
@@ -22,11 +18,11 @@ in {
         packages = [
           "npm:pi-web-access"
           "npm:pi-subagents"
+          {
+            source = "git:github.com/mattpocock/skills";
+            skills = "skills/{productivity,engineering}/**";
+          }
         ];
-      };
-      ".pi/agent/skills/mattpocock-skills" = {
-        source = "${mattpocock-skills}/skills";
-        recursive = true;
       };
     };
   };

@@ -1,10 +1,13 @@
 {
-  imports = [../../profiles/home/base.nix];
+  imports = [
+    ../../profiles/home/base.nix
+    ../../profiles/home/dev.nix
+  ];
 
   home = {
     username = "rav";
     homeDirectory = "/home/rav";
-    stateVersion = "26.05";
+    stateVersion = "26.11";
   };
 
   programs.git.settings.user = {
