@@ -19,7 +19,7 @@
           "npm:pi-web-access"
           "npm:pi-subagents"
           {
-            source = "git:github.com/mattpocock/skills";
+            source = "git:github.com/mattpocock/skills@v1.3.2";
             skills = "skills/{productivity,engineering}/**";
           }
         ];
