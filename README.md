@@ -4,6 +4,7 @@ This is my nix configuration
 
 ## Table of Contents
 
+- [NixOS on Atlas](docs/atlas-install.md)
 - [NixOS on XP13](#nixos-on-xp13)
   - [Network](#network)
   - [Partitioning](#partitioning)

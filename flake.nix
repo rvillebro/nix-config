@@ -78,6 +78,11 @@
 
     # NixOS configuration entrypoint
     nixosConfigurations = {
+      atlas = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {inherit inputs outputs;};
+        modules = [./hosts/atlas];
+      };
       xps13 = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {inherit inputs outputs;};
