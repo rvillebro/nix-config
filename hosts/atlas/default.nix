@@ -1,6 +1,10 @@
 # Headless server. The shared server profile currently deploys rpi4's
 # Home Assistant and Zigbee hardware, so Atlas only imports the base profile.
-{inputs, ...}: {
+{
+  inputs,
+  pkgs,
+  ...
+}: {
   imports = [
     inputs.disko.nixosModules.disko
     (import ./disko.nix {})
@@ -38,6 +42,9 @@
     ];
   };
 
+  # Herdr connects over SSH and needs hc on the non-interactive PATH.
+  environment.systemPackages = [pkgs.unstable.herdr-core];
+
   virtualisation.libvirtd.enable = true;
 
   # NVIDIA GPU (headless compute). `open` requires Turing (RTX 20xx) or
@@ -56,6 +63,7 @@
 
   users.users.rav = {
     isNormalUser = true;
+    linger = true; # Keep Herdr terminals running after the last SSH session ends.
     description = "Rasmus Villebro";
     extraGroups = ["wheel" "libvirtd" "networkmanager"];
   };
