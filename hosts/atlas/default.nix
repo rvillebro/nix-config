@@ -24,13 +24,16 @@
     firewall.enable = true;
   };
 
-  services.openssh = {
-    enable = true;
-    settings = {
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
-      PermitRootLogin = "no";
+  services = {
+    openssh = {
+      enable = true;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+        PermitRootLogin = "no";
+      };
     };
+    xserver.videoDrivers = ["nvidia"];
   };
 
   # CUDA binary cache for NVIDIA packages (extra-*, so it appends to the
@@ -50,16 +53,17 @@
   # NVIDIA GPU (headless compute). `open` requires Turing (RTX 20xx) or
   # newer; older cards need `open = false`. Kept explicit: the module
   # refuses to guess for driver >= 560.
-  services.xserver.videoDrivers = ["nvidia"];
-  hardware.graphics.enable = true;
-  hardware.nvidia = {
-    open = true;
-    # Keeps the driver loaded on the headless box, avoiding init latency
-    # and headless edge cases.
-    nvidiaPersistenced = true;
+  hardware = {
+    graphics.enable = true;
+    nvidia = {
+      open = true;
+      # Keeps the driver loaded on the headless box, avoiding init latency
+      # and headless edge cases.
+      nvidiaPersistenced = true;
+    };
+    # Lets Docker/Podman expose the GPU via `--device nvidia.com/gpu=all`.
+    nvidia-container-toolkit.enable = true;
   };
-  # Lets Docker/Podman expose the GPU via `--device nvidia.com/gpu=all`.
-  hardware.nvidia-container-toolkit.enable = true;
 
   users.users.rav = {
     isNormalUser = true;
