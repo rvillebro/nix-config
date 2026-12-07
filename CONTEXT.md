@@ -29,7 +29,7 @@ The greetd-based graphical login screen on xps13, visually matched to Noctalia S
 _Avoid_: display manager, login manager
 
 **Profile**:
-A reusable category config (`profiles/nixos/` for a kind of machine, `profiles/home/` for a persona) that imports modules and sets their options to sensible defaults for its role — plain values, or `mkDefault` where a leaf is expected to override. Declares no new options; a host (for a `profiles/nixos/`) or a user (for a `profiles/home/`) imports it and may override. A Profile never sets a person's identity — system user entries, username, homeDirectory, stateVersion, git name/email, and ssh key material all belong to the User or Host leaf. Profiles never import other profiles — the leaf (host or user) lists every profile it imports, so its `imports` list is a complete inventory of what is pulled in.
+A reusable category config (`profiles/nixos/` for a kind of machine, `profiles/home/` for a persona) that imports modules and sets their options to sensible defaults for its role — plain values, never priority operators (`mkDefault`/`mkForce`), per ADR 0006. Declares no new options; a host (for a `profiles/nixos/`) or a user (for a `profiles/home/`) imports it and may override. A Profile never sets a person's identity — system user entries, username, homeDirectory, stateVersion, git name/email, and ssh key material all belong to the User or Host leaf. Profiles never import other profiles — the leaf (host or user) lists every profile it imports, so its `imports` list is a complete inventory of what is pulled in.
 _Avoid_: Role, persona, category, bundle
 
 **Host**:

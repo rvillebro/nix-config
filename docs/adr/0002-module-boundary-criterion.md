@@ -1,5 +1,7 @@
 # Module boundary: module only for a coherent multi-knob bundle
 
+*The `mkDefault`-in-profile / override-at-leaf pattern below was **dropped by ADR 0006**; profiles now set plain values only, and priority hooks (`mkDefault`/`mkForce`) live only inside real modules. The module-boundary criterion itself remains standing.*
+
 A capability earns a `modules/*` module only when it is a **coherent bundle**: more than one knob, with interconnected tools/settings that must play together behind its option namespace. Single knobs and fixed/no-variation facts are not module-worthy.
 
 Reaching for `lib.mkDefault` (in a profile / base fact) and `lib.mkForce` or a plain value (at the host/user leaf) is the preferred alternative to a module when the variation is just *default-vs-override* across a small number of leaves — it adds no option boilerplate for a decision boundary that doesn't need one.
