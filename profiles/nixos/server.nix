@@ -1,9 +1,5 @@
 # Server NixOS profile: openssh + podman/home-assistant capability (rpi4 only).
-{
-  pkgs,
-  lib,
-  ...
-}: {
+{pkgs, ...}: {
   services.openssh.enable = true;
 
   virtualisation = {
@@ -34,8 +30,9 @@
     };
   };
 
-  # open posture for the host-networked containers (hosts may tighten it)
-  networking.firewall.enable = lib.mkDefault false;
+  # Plain value, not mkDefault (ADR 0006): open posture for the host-networked
+  # containers; a host needing the firewall on owns that decision at its leaf.
+  networking.firewall.enable = false;
 
   systemd.timers.home-assistant-timer = {
     description = "Weekly home-assistant restart timer";

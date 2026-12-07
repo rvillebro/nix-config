@@ -19,7 +19,9 @@
     config.allowUnfree = true;
   };
 
-  time.timeZone = lib.mkDefault "Europe/Copenhagen";
+  # Plain value, not mkDefault (ADR 0006): a differing host does not import
+  # this profile or sets its own.
+  time.timeZone = "Europe/Copenhagen";
 
   i18n.defaultLocale = "en_DK.UTF-8";
   i18n.extraLocaleSettings = {
