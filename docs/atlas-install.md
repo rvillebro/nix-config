@@ -79,6 +79,6 @@ disabled. Reboot once more and test `ssh rav@<atlas-ip>` from your admin machine
 using Atlas's Wi-Fi IP before removing the monitor and keyboard.
 
 Verify that `/dev/kvm` exists and `virsh -c qemu:///system list --all` works as
-`rav`. Libvirt is enabled, but no guests are provisioned yet. Keep Hermes and
-its headless browser in a dedicated guest when adding it; design its network
-rules before giving it access to the LAN or host services.
+`rav`. Libvirt is enabled for general use. [Set up Hermes](atlas-hermes.md)
+separately; it runs in a declarative QEMU/KVM guest managed by MicroVM.nix,
+not libvirt.

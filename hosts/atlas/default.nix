@@ -11,6 +11,7 @@
     ./hardware-configuration.nix
     ../../modules/nixos/home-manager-wiring.nix
     ../../profiles/nixos/base.nix
+    ./hermes-vm.nix
   ];
 
   boot.loader = {
