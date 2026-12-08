@@ -20,6 +20,11 @@
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    microvm = {
+      url = "github:microvm-nix/microvm.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    hermes-agent.url = "github:NousResearch/hermes-agent/v0.23.6";
     # special hardware configurations
     hardware.url = "github:nixos/nixos-hardware";
     # Umbriel desktop stack (ADR 0005): the shell and the greetd greeter.
@@ -82,6 +87,11 @@
         system = "x86_64-linux";
         specialArgs = {inherit inputs outputs;};
         modules = [./hosts/atlas];
+      };
+      hermes = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {inherit inputs;};
+        modules = [./hosts/hermes];
       };
       xps13 = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
