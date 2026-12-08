@@ -18,8 +18,10 @@ in {
     restartIfChanged = true;
   };
 
-  # Forward IPv4 only on the two interfaces used by this guest.
+  # Global IPv4 forwarding must be on for the guest to reach the uplink
+  # (per-interface forwarding is off unless the global switch is set).
   boot.kernel.sysctl = {
+    "net.ipv4.ip_forward" = 1;
     "net.ipv4.conf.${tap}.forwarding" = 1;
     "net.ipv4.conf.${uplink}.forwarding" = 1;
   };
