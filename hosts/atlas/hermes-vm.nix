@@ -28,7 +28,13 @@ in {
 
   networking = {
     networkmanager.unmanaged = ["interface-name:${tap}"];
-    firewall.backend = "iptables"; # Leave the Atlas host firewall unchanged.
+    # Leave the Atlas host firewall unchanged (iptables backend) even though
+    # nftables.enable above makes firewall.package default to pkgs.nftables,
+    # whose PATH lacks the iptables binary the iptables backend needs.
+    firewall = {
+      backend = "iptables";
+      package = pkgs.iptables;
+    };
     nftables = {
       enable = true;
       tables.hermes-vm = {

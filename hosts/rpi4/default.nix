@@ -65,7 +65,15 @@
 
   hardware.enableRedistributableFirmware = true;
 
-  services.openssh.enable = true;
+  services = {
+    openssh.enable = true;
+    tailscale = {
+      enable = true;
+      openFirewall = true;
+    };
+  };
+
+  networking.firewall.trustedInterfaces = ["tailscale0"];
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "24.05";
