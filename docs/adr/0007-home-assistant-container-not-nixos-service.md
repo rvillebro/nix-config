@@ -28,9 +28,10 @@ a dedicated microvm.
 
 - HA lives in `modules/nixos/home-assistant.nix` under `myConfig.home-assistant`
   (enable / device / version); atlas enables it, rpi4 does not.
-- The firewall-open for port 8123 is set at the atlas leaf, not the profile:
-  the profile carries no network posture; each host owns its own firewall
-  decision at its leaf (atlas on, rpi4 overriding the server profile's
-  firewall-off default).
+- HA's firewall ports (8123, HomeKit, discovery), Bluetooth, and the Zigbee
+  dongle path are set at the atlas leaf, not the module: the module carries no
+  network or hardware posture, and each host owns its firewall decision at its
+  leaf (both atlas and rpi4 run with the firewall on; the server profile no
+  longer sets it).
 - rpi4 dropped podman entirely — the binance collector is native systemd and
   no container consumers remained.

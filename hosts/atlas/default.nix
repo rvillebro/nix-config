@@ -26,14 +26,21 @@
     networkmanager.enable = true;
     firewall = {
       enable = true;
-      # Home Assistant on the host network is reachable on the LAN too.
-      allowedTCPPorts = [8123];
+      # Home Assistant runs on the host network: 8123 is the web UI, 21063
+      # the HomeKit Bridge. UDP: mDNS/zeroconf (5353) and SSDP (1900)
+      # discovery replies are multicast, which conntrack does not match,
+      # and Shelly CoIoT (5683) pushes are unsolicited.
+      allowedTCPPorts = [8123 21063];
+      allowedUDPPorts = [5353 1900 5683];
       # Allow the tailnet through the firewall without touching normal rules.
       trustedInterfaces = ["tailscale0"];
     };
   };
 
-  myConfig.home-assistant.enable = true;
+  myConfig.home-assistant = {
+    enable = true;
+    device = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_ce0109eb7c4bef11be56c2a079f42d1b-if00-port0";
+  };
 
   services = {
     openssh = {
@@ -69,6 +76,12 @@
   # newer; older cards need `open = false`. Kept explicit: the module
   # refuses to guess for driver >= 560.
   hardware = {
+    # bluez on the system dbus, which the Home Assistant container reaches
+    # via its /run/dbus mount for the Bluetooth integration.
+    bluetooth = {
+      enable = true;
+      powerOnBoot = true;
+    };
     graphics.enable = true;
     nvidia = {
       open = true;

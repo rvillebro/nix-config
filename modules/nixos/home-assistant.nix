@@ -14,11 +14,11 @@ in {
 
     device = lib.mkOption {
       type = lib.types.str;
-      default = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_ce0109eb7c4bef11be56c2a079f42d1b-if00-port0";
+      example = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_<serial>-if00-port0";
       description = ''
         Serial device of the Zigbee coordinator, passed into the container
-        as /dev/ttyACM0. Defaults to the Sonoff Zigbee 3.0 dongle's stable
-        by-id path; a host with a different coordinator overrides it.
+        as /dev/ttyACM0. No default: each host sets its own dongle's stable
+        by-id path.
       '';
     };
 
@@ -34,27 +34,29 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    virtualisation.podman = {
-      enable = true;
-      autoPrune.enable = true;
-    };
+    virtualisation = {
+      podman = {
+        enable = true;
+        autoPrune.enable = true;
+      };
 
-    virtualisation.oci-containers = {
-      backend = "podman";
-      containers.home-assistant = {
-        image = "ghcr.io/home-assistant/home-assistant:${cfg.version}";
-        volumes = [
-          "home-assistant:/config"
-          "/etc/localtime:/etc/localtime:ro"
-          "/run/dbus:/run/dbus:ro"
-        ];
-        extraOptions = [
-          "--network=host"
-          "--device=${cfg.device}:/dev/ttyACM0"
-        ];
-        serviceName = "home-assistant";
-        pull = "newer";
-        autoStart = true;
+      oci-containers = {
+        backend = "podman";
+        containers.home-assistant = {
+          image = "ghcr.io/home-assistant/home-assistant:${cfg.version}";
+          volumes = [
+            "home-assistant:/config"
+            "/etc/localtime:/etc/localtime:ro"
+            "/run/dbus:/run/dbus:ro"
+          ];
+          extraOptions = [
+            "--network=host"
+            "--device=${cfg.device}:/dev/ttyACM0"
+          ];
+          serviceName = "home-assistant";
+          pull = "newer";
+          autoStart = true;
+        };
       };
     };
 
