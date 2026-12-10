@@ -3,6 +3,7 @@
 # handful of plain per-box overrides true of this box.
 {
   inputs,
+  lib,
   pkgs,
   outputs,
   ...
@@ -55,6 +56,12 @@
   networking = {
     hostName = "rpi4";
     networkmanager.enable = true;
+    # Reach rpi4 over the tailnet, not the LAN: override the server profile's
+    # plain firewall-off posture (mkForce, since a plain set would not win).
+    firewall = {
+      enable = lib.mkForce true;
+      trustedInterfaces = ["tailscale0"];
+    };
   };
 
   hardware.raspberry-pi."4".bluetooth.enable = true;
@@ -65,7 +72,13 @@
 
   hardware.enableRedistributableFirmware = true;
 
-  services.openssh.enable = true;
+  services = {
+    openssh.enable = true;
+    tailscale = {
+      enable = true;
+      openFirewall = true;
+    };
+  };
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "24.05";
