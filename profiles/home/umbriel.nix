@@ -19,6 +19,29 @@ in {
   home.packages = with pkgs; [
     wl-clipboard
     cliphist
+    # Focus an app's existing window, or launch it if none is open. For
+    # single-instance apps (e.g. herdr-app) whose second launch only pokes the
+    # running instance over IPC without forwarding its XDG activation token:
+    # the compositor rightly ignores the token-less self-raise, so ask Umbriel
+    # to focus the window directly instead.
+    (writeShellApplication {
+      name = "umbriel-focus-or-spawn";
+      runtimeInputs = [jq];
+      text = ''
+        if [ "$#" -lt 2 ]; then
+          echo "usage: umbriel-focus-or-spawn <app-id> <command> [args...]" >&2
+          exit 2
+        fi
+        app_id=$1
+        shift
+        id=$(umbriel windows --json \
+          | jq -r --arg a "$app_id" 'first(.[] | select(.app_id == $a) | .id) // empty')
+        if [ -n "$id" ]; then
+          exec umbriel msg window-focus "$id"
+        fi
+        exec "$@"
+      '';
+    })
   ];
 
   home.pointerCursor = {

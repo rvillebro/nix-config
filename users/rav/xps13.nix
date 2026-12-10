@@ -19,6 +19,18 @@
     pkgs.lazygit
   ];
 
+  # Shadow the packaged herdr-app.desktop so launching from the app launcher
+  # focuses the running window: herdr-app's own second-launch raise carries no
+  # activation token, so Umbriel ignores it.
+  xdg.desktopEntries.herdr-app = {
+    name = "Herdr";
+    comment = "Terminals and coding agents that keep running";
+    exec = "umbriel-focus-or-spawn herdr-app herdr-app";
+    icon = "herdr-app";
+    categories = ["Development"];
+    settings.StartupWMClass = "herdr-app";
+  };
+
   programs = {
     delta = {
       enable = true;
