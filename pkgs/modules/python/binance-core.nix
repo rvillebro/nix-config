@@ -22,6 +22,9 @@ buildPythonPackage rec {
     pytest-asyncio
   ];
 
+  # Live tests hit data-stream.binance.vision; the build sandbox has no network.
+  disabledTestPaths = ["tests/integration/test_live_websocket.py"];
+
   pythonImportsCheck = ["binance_core"];
 
   meta = with lib; {
