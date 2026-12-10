@@ -1,4 +1,4 @@
-# Home Assistant as a podman oci-container: host-networked, with the Sonoff
+# Home Assistant as a podman oci-container: host-networked, with optional
 # Zigbee dongle passthrough and a weekly restart timer. State is a plain
 # podman volume; the image version is pinned and bumped deliberately.
 {
@@ -13,12 +13,13 @@ in {
     enable = lib.mkEnableOption "the Home Assistant container";
 
     device = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.nullOr lib.types.str;
+      default = null;
       example = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_<serial>-if00-port0";
       description = ''
-        Serial device of the Zigbee coordinator, passed into the container
-        as /dev/ttyACM0. No default: each host sets its own dongle's stable
-        by-id path.
+        Serial device of a local Zigbee coordinator, passed into the
+        container as /dev/ttyACM0. Null (the default) passes no device, for
+        a host whose Zigbee radio lives elsewhere.
       '';
     };
 
@@ -49,10 +50,9 @@ in {
             "/etc/localtime:/etc/localtime:ro"
             "/run/dbus:/run/dbus:ro"
           ];
-          extraOptions = [
-            "--network=host"
-            "--device=${cfg.device}:/dev/ttyACM0"
-          ];
+          extraOptions =
+            ["--network=host"]
+            ++ lib.optional (cfg.device != null) "--device=${cfg.device}:/dev/ttyACM0";
           serviceName = "home-assistant";
           pull = "newer";
           autoStart = true;

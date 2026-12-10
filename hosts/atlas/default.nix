@@ -1,5 +1,6 @@
-# Headless server. Home Assistant (and the Zigbee dongle) moved here from
-# rpi4 via the home-assistant module; hermes runs as a microvm.
+# Headless server. Home Assistant moved here from rpi4 via the
+# home-assistant module (the Zigbee dongle stays on rpi4); hermes runs as a
+# microvm.
 {
   inputs,
   outputs,
@@ -37,10 +38,8 @@
     };
   };
 
-  myConfig.home-assistant = {
-    enable = true;
-    device = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_ce0109eb7c4bef11be56c2a079f42d1b-if00-port0";
-  };
+  # No Zigbee device: the dongle stays on rpi4 (ground floor) for radio reach.
+  myConfig.home-assistant.enable = true;
 
   services = {
     openssh = {
@@ -76,12 +75,6 @@
   # newer; older cards need `open = false`. Kept explicit: the module
   # refuses to guess for driver >= 560.
   hardware = {
-    # bluez on the system dbus, which the Home Assistant container reaches
-    # via its /run/dbus mount for the Bluetooth integration.
-    bluetooth = {
-      enable = true;
-      powerOnBoot = true;
-    };
     graphics.enable = true;
     nvidia = {
       open = true;

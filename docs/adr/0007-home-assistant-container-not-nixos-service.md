@@ -1,7 +1,8 @@
 # Home Assistant runs as a podman container, not the NixOS service
 
 *Executed 2026-12. Home Assistant moved from rpi4 to atlas with a complete
-reset — no state was migrated; the Zigbee devices were re-paired once.*
+reset — no state was migrated; the Zigbee devices are re-paired once the
+Zigbee bridge (below) lands.*
 
 When moving Home Assistant hosting from rpi4 to atlas, we reconsidered the
 container choice and kept it: HA runs as a podman oci-container (image pinned
@@ -28,10 +29,14 @@ a dedicated microvm.
 
 - HA lives in `modules/nixos/home-assistant.nix` under `myConfig.home-assistant`
   (enable / device / version); atlas enables it, rpi4 does not.
-- HA's firewall ports (8123, HomeKit, discovery), Bluetooth, and the Zigbee
-  dongle path are set at the atlas leaf, not the module: the module carries no
-  network or hardware posture, and each host owns its firewall decision at its
-  leaf (both atlas and rpi4 run with the firewall on; the server profile no
-  longer sets it).
+- The Zigbee dongle stays on rpi4: atlas sits in the basement, out of radio
+  reach of the devices, while rpi4 is central on the ground floor. atlas runs
+  HA without a device (`device` is null); bridging Zigbee to HA (planned:
+  Zigbee2MQTT on rpi4, Mosquitto on atlas) is a follow-up. Until it lands,
+  rpi4 keeps running its previously deployed HA and is not rebuilt.
+- HA's firewall ports (8123, HomeKit, discovery) are set at the atlas leaf,
+  not the module: the module carries no network posture, and each host owns
+  its firewall decision at its leaf (both atlas and rpi4 run with the
+  firewall on; the server profile no longer sets it).
 - rpi4 dropped podman entirely — the binance collector is native systemd and
   no container consumers remained.
