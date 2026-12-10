@@ -46,6 +46,10 @@
       pulse.enable = true;
     };
     power-profiles-daemon.enable = true;
+    # GNOME used to pull this in implicitly. Battery state for the shell and
+    # apps, and throttled (nixos-hardware xps-13-9370) crashes on start
+    # without the org.freedesktop.UPower D-Bus name.
+    upower.enable = true;
 
     # Not a GNOME leftover: greetd's PAM config unlocks the keyring at login
     # (enableGnomeKeyring defaults to this option in the greetd module), and
