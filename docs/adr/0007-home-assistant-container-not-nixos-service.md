@@ -26,8 +26,8 @@ a dedicated microvm.
 
 ## Consequences
 
-- HA lives in `profiles/nixos/home-assistant.nix` (no per-leaf variation, so
-  not module-worthy per ADR 0002); atlas imports it, rpi4 does not.
+- HA lives in `modules/nixos/home-assistant.nix` under `myConfig.home-assistant`
+  (enable / device / version); atlas enables it, rpi4 does not.
 - The firewall-open for port 8123 is set at the atlas leaf, not the profile:
   the profile carries no network posture (atlas keeps its firewall on,
   unlike rpi4's firewall-off server profile).

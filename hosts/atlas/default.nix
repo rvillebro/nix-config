@@ -1,7 +1,8 @@
 # Headless server. Home Assistant (and the Zigbee dongle) moved here from
-# rpi4 via the home-assistant profile; hermes runs as a microvm.
+# rpi4 via the home-assistant module; hermes runs as a microvm.
 {
   inputs,
+  outputs,
   pkgs,
   ...
 }: {
@@ -10,8 +11,8 @@
     (import ./disko.nix {})
     ./hardware-configuration.nix
     ../../modules/nixos/home-manager-wiring.nix
+    outputs.nixosModules
     ../../profiles/nixos/base.nix
-    ../../profiles/nixos/home-assistant.nix
     ./hermes-vm.nix
   ];
 
@@ -31,6 +32,8 @@
       trustedInterfaces = ["tailscale0"];
     };
   };
+
+  myConfig.home-assistant.enable = true;
 
   services = {
     openssh = {
