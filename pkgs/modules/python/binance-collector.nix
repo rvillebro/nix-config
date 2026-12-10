@@ -6,7 +6,6 @@
   aiohttp,
   polars,
   typer,
-  textual,
   python-slugify,
   pydantic,
   pytest-asyncio,
@@ -27,7 +26,6 @@ buildPythonApplication rec {
     aiohttp
     polars
     typer
-    textual
     python-slugify
     pydantic
     binance-core
@@ -37,6 +35,12 @@ buildPythonApplication rec {
   nativeCheckInputs = [
     pytestCheckHook
     pytest-asyncio
+  ];
+
+  # Live tests hit Binance endpoints; the build sandbox has no network.
+  disabledTestPaths = [
+    "tests/integration/test_live_cli.py"
+    "tests/integration/test_live_collectors.py"
   ];
 
   pythonImportsCheck = ["binance_collector"];
