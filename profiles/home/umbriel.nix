@@ -93,7 +93,19 @@ in {
     settings = {
       shell = {
         font_family = "FiraCode Nerd Font";
-        panel.transparency_mode = "glass";
+        # Soft rather than glass: panels mostly open over text-heavy
+        # windows, where glass lets the text behind show through.
+        panel.transparency_mode = "soft";
+        # Spotlight-style launcher: one search field, a compact list and
+        # icon-only category chips. No pins; usage ordering fills the start.
+        launcher = {
+          layout = "simple";
+          categories = true;
+          category_icons_only = true;
+          app_grid = false;
+          compact = true;
+          sort_by_usage = true;
+        };
       };
       theme = {
         # Light by day, dark from sunset; the schedule comes from [location].
@@ -105,13 +117,45 @@ in {
       };
       # Sunrise/sunset for theme auto mode (and night light, weather).
       location.address = "Copenhagen, Denmark";
-      # Floating bar with pill-shaped widget groups.
+      # "Ma" bar: one floating bar, no inner pills, few widgets. Wallpaper,
+      # clipboard, brightness, Bluetooth and session live in the control
+      # center (or the launcher's /wall and /session) instead.
       bar.main = {
         radius = 16;
         margin_edge = 8;
         background_opacity = 0.84;
-        capsule = true;
-        capsule_fill = "surface_container";
+        capsule = false;
+        widget_spacing = 10;
+        start = ["launcher" "workspaces"];
+        center = ["clock"];
+        end = ["media" "tray" "notifications" "network" "volume" "battery" "control-center"];
+      };
+      widget = {
+        # Dots: an unlabeled pill for the active workspace.
+        workspaces = {
+          style = "regular";
+          show_labels = false;
+        };
+        clock.format = "{:%A %d %b  %H:%M}";
+        # Only there while something is actually playing.
+        media = {
+          hide_when_no_media = true;
+          hide_when_idle = true;
+        };
+        # Glyph only; the label is revealed on hover.
+        network.peek = true;
+        volume.peek = true;
+        battery.peek = true;
+      };
+      # Quiet toasts under the clock; history in the control center,
+      # grouped by app.
+      notification = {
+        show_app_name = false;
+        show_actions = true;
+        position = "top_center";
+        group_by_app = true;
+        border = true;
+        border_color = "outline_variant";
       };
     };
   };
