@@ -106,20 +106,50 @@ in {
           compact = true;
           sort_by_usage = true;
         };
+        # Session (power) menu, opened from the bar's power button or
+        # Mod+Escape (bound in ~/.config/umbriel/config.toml). Suspend locks
+        # first: nothing else locks before sleep (see hypridle below).
+        session.actions = [
+          {
+            action = "lock";
+            shortcut = "1";
+          }
+          {
+            action = "logout";
+            shortcut = "2";
+          }
+          {
+            action = "lock_and_suspend";
+            label = "Suspend";
+            shortcut = "3";
+          }
+          {
+            action = "reboot";
+            shortcut = "4";
+          }
+          {
+            action = "shutdown";
+            variant = "primary";
+            shortcut = "5";
+          }
+        ];
       };
       theme = {
         # Light by day, dark from sunset; the schedule comes from [location].
         mode = "auto";
         source = "custom";
         custom_palette = "HinokiMoss";
-        # Recolor GTK3/GTK4 apps from the palette, following the mode.
-        templates.builtin_ids = ["gtk3" "gtk4"];
+        # Recolor GTK3/GTK4 apps and Umbriel (window borders, title and tab
+        # bars, overview) from the palette, following the mode. The umbriel
+        # template adds its include to ~/.config/umbriel/config.toml itself.
+        templates.builtin_ids = ["gtk3" "gtk4" "umbriel"];
       };
       # Sunrise/sunset for theme auto mode (and night light, weather).
       location.address = "Copenhagen, Denmark";
-      # "Ma" bar: one floating bar, no inner pills, few widgets. Wallpaper,
-      # clipboard, brightness, Bluetooth and session live in the control
-      # center (or the launcher's /wall and /session) instead.
+      # "Ma" bar: one floating bar, no inner pills, few widgets. The bell sits
+      # left of the clock; a power button replaces the control-center icon
+      # (Mod+C still opens it). Wallpaper, clipboard, brightness and
+      # Bluetooth live in the control center (or the launcher's /wall).
       bar.main = {
         radius = 16;
         margin_edge = 8;
@@ -127,8 +157,8 @@ in {
         capsule = false;
         widget_spacing = 10;
         start = ["launcher" "workspaces"];
-        center = ["clock"];
-        end = ["media" "tray" "notifications" "network" "volume" "battery" "control-center"];
+        center = ["notifications" "clock"];
+        end = ["media" "tray" "network" "volume" "battery" "session"];
       };
       widget = {
         # Dots: an unlabeled pill for the active workspace.
