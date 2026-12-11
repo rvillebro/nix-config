@@ -1,5 +1,9 @@
 # Shared work server home profile: the work-only toolset for all work servers.
-{pkgs, ...}: {
+{
+  pkgs,
+  config,
+  ...
+}: {
   home = {
     packages = with pkgs; [
       glab
@@ -116,6 +120,18 @@
     '';
   in
     slurmView "sout" "StdOut" + slurmView "serr" "StdErr" + baseCd;
+
+  # Nightly: pull the repo and switch to its committed flake.lock. No
+  # `nix flake update`: servers must build exactly what the repo pins.
+  services.home-manager.autoUpgrade = {
+    enable = true;
+    useFlake = true;
+    flakeDir = "${config.home.homeDirectory}/nix-config";
+    frequency = "03:00";
+    preSwitchCommands = [
+      "${pkgs.gitMinimal}/bin/git pull --ff-only"
+    ];
+  };
 
   programs = {
     rclone.enable = true;
