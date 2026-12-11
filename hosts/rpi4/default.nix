@@ -1,9 +1,11 @@
 # rpi4 host leaf: the complete inventory of the machine — its profiles, its
-# hardware, and the Users it declares — plus the binance module wiring and the
-# handful of plain per-box overrides true of this box.
+# hardware, and the Users it declares — plus the binance module wiring, the
+# Zigbee2MQTT bridge (ADR 0008), and the handful of plain per-box overrides
+# true of this box.
 {
   inputs,
   outputs,
+  pkgs,
   ...
 }: {
   imports = [
@@ -72,7 +74,51 @@
       enable = true;
       openFirewall = true;
     };
+
+    # Zigbee bridge (ADR 0008): the dongle stays here on the ground floor for
+    # radio reach; Home Assistant on atlas consumes it over MQTT. The web UI
+    # (8080) is reachable over the tailnet only.
+    zigbee2mqtt = {
+      enable = true;
+      settings = {
+        # Settings schema version (zigbee2mqtt's CURRENT_VERSION). Without it
+        # every start re-runs the v1 migration on the freshly copied file; a
+        # newer zigbee2mqtt migrates up from here on its own.
+        version = 5;
+        homeassistant.enabled = true;
+        serial = {
+          port = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_ce0109eb7c4bef11be56c2a079f42d1b-if00-port0";
+          adapter = "ember";
+        };
+        # Mosquitto on atlas, over the tailnet (MagicDNS short name): atlas
+        # only accepts 1883 on tailscale0.
+        mqtt.server = "mqtt://atlas:1883";
+        frontend = {
+          enabled = true;
+          port = 8080;
+        };
+        advanced = {
+          # Kept out of this (public) repo: secret.yaml in the data dir is
+          # seeded with GENERATE below, and zigbee2mqtt writes the generated
+          # key back into it on first start.
+          network_key = "!secret.yaml network_key";
+          # Not secret (broadcast in beacons), but fixed here: the module
+          # recopies configuration.yaml on every start, so GENERATE would
+          # re-roll them and orphan every paired device.
+          pan_id = 2001; # 0x07d1
+          ext_pan_id = [178 94 5 179 43 75 67 11];
+        };
+      };
+    };
   };
+
+  # Seed secret.yaml once so zigbee2mqtt generates the network key on its
+  # first start (runs in the data dir as the service user, umask 0077).
+  systemd.services.zigbee2mqtt.serviceConfig.ExecStartPre = [
+    (pkgs.writeShellScript "zigbee2mqtt-seed-secret" ''
+      [ -e secret.yaml ] || echo 'network_key: GENERATE' > secret.yaml
+    '')
+  ];
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "24.05";

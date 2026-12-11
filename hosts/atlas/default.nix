@@ -38,7 +38,8 @@
     };
   };
 
-  # No Zigbee device: the dongle stays on rpi4 (ground floor) for radio reach.
+  # No Zigbee device: the dongle stays on rpi4 (ground floor) for radio reach,
+  # bridged in over MQTT by Zigbee2MQTT (ADR 0008).
   myConfig.home-assistant.enable = true;
 
   services = {
@@ -54,6 +55,20 @@
     tailscale = {
       enable = true;
       openFirewall = true;
+    };
+    # MQTT broker for Home Assistant and the Zigbee2MQTT bridge on rpi4
+    # (ADR 0008). Anonymous, but 1883 is not opened on the LAN: only
+    # localhost (HA, host-networked) and the trusted tailnet reach it.
+    mosquitto = {
+      enable = true;
+      listeners = [
+        {
+          port = 1883;
+          omitPasswordAuth = true;
+          settings.allow_anonymous = true;
+          acl = ["topic readwrite #"];
+        }
+      ];
     };
   };
 
