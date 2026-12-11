@@ -151,8 +151,10 @@ in {
       location.address = "Copenhagen, Denmark";
       # "Ma" bar: one floating bar, no inner pills, few widgets. The bell sits
       # left of the clock; a power button replaces the control-center icon
-      # (Mod+C still opens it). Wallpaper, clipboard, brightness and
-      # Bluetooth live in the control center (or the launcher's /wall).
+      # (Mod+C still opens it). Bluetooth sits beside the network icon,
+      # always shown so its right-click power toggle stays reachable.
+      # Wallpaper, clipboard and brightness live in the control center (or
+      # the launcher's /wall).
       bar.main = {
         radius = 16;
         margin_edge = 8;
@@ -161,7 +163,7 @@ in {
         widget_spacing = 10;
         start = ["launcher" "workspaces"];
         center = ["notifications" "clock"];
-        end = ["media" "tray" "network" "volume" "battery" "session"];
+        end = ["media" "tray" "network" "bluetooth" "volume" "battery" "session"];
       };
       widget = {
         # Dots: an unlabeled pill for the active workspace.
@@ -177,6 +179,7 @@ in {
         };
         # Glyph only; the label is revealed on hover.
         network.peek = true;
+        bluetooth.peek = true;
         volume.peek = true;
         battery.peek = true;
       };
