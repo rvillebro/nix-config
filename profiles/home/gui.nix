@@ -7,6 +7,7 @@
   home = {
     packages = with pkgs; [
       bitwarden-desktop
+      spotify
     ];
     sessionVariables = {
       BROWSER = "firefox";
