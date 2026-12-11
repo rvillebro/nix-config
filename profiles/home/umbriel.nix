@@ -3,8 +3,8 @@
 # Imported explicitly by the User leaf (ADR 0003). Compositor keybinds and
 # autostart live in the user's ~/.config/umbriel/config.toml, outside nix.
 {
-  config,
   inputs,
+  lib,
   pkgs,
   ...
 }: let
@@ -17,6 +17,8 @@ in {
   imports = [inputs.noctalia.homeModules.default];
 
   home.packages = with pkgs; [
+    # Base GTK theme that Noctalia's GTK templates recolor (see gtk below).
+    adw-gtk3
     wl-clipboard
     cliphist
     # Focus an app's existing window, or launch it if none is open. For
@@ -56,43 +58,60 @@ in {
   # Umbriel session too.
   services.hyprpolkitagent.enable = true;
 
-  # GNOME owned GTK theming before; home-manager owns it now.
+  # GTK colors come from Noctalia's gtk3/gtk4 templates (theme.templates
+  # below): at runtime they write ~/.config/gtk-{3,4}.0/noctalia.css plus a
+  # gtk.css importing it, and switch the GSettings gtk-theme between adw-gtk3
+  # and adw-gtk3-dark as theme.mode flips. So home-manager must not set a GTK
+  # theme (it would pin gtk-theme in dconf and own gtk-4.0/gtk.css); it only
+  # handles icons and installs the adw-gtk3 base theme.
   gtk = {
     enable = true;
-    # Explicit for clarity: keep the GTK3 theme on GTK4 apps too (pre-26.05
-    # home-manager default, silenced warning).
-    gtk4.theme = {
-      inherit (config.gtk.theme) package name;
-    };
-    theme = {
-      package = pkgs.catppuccin-gtk.override {
-        accents = ["mauve"];
-        variant = "mocha";
-      };
-      name = "catppuccin-mocha-mauve-standard+default";
-    };
+    theme = null;
+    gtk4.theme = null;
     iconTheme = {
       package = pkgs.papirus-icon-theme;
       name = "Papirus-Dark";
     };
   };
 
-  # What apps read for dark-mode detection: Firefox, Chromium/Electron, and
-  # libadwaita apps query the xdg-desktop-portal Settings interface
-  # (org.freedesktop.appearance color-scheme), which the GTK portal sources
-  # from this GSettings key. GNOME used to own it; without it apps stay light
-  # even with the dark GTK theme above. The gtk module pulls in dconf, so this
-  # persists on its own.
-  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+  # Apps read dark mode from the GSettings key
+  # org.gnome.desktop.interface color-scheme (via the xdg-desktop-portal).
+  # Noctalia owns that key now: with theme.sync_color_scheme (default on) it
+  # writes prefer-light/prefer-dark as theme.mode "auto" flips with the sun,
+  # so it is deliberately not pinned through dconf.settings here.
+
+  # One JSON file per palette; pick another in Noctalia (Settings → Theme)
+  # or by changing theme.custom_palette below.
+  xdg.configFile = lib.mapAttrs' (name: palette:
+    lib.nameValuePair "noctalia/palettes/${name}.json" {text = builtins.toJSON palette;})
+  (import ./noctalia-palettes.nix);
 
   programs.noctalia = {
     enable = true;
+    # Changes made in Noctalia's settings GUI land in
+    # ~/.local/state/noctalia/settings.toml and override these values.
     settings = {
-      shell.font_family = "FiraCode Nerd Font";
+      shell = {
+        font_family = "FiraCode Nerd Font";
+        panel.transparency_mode = "glass";
+      };
       theme = {
-        mode = "dark";
-        source = "builtin";
-        builtin = "Catppuccin";
+        # Light by day, dark from sunset; the schedule comes from [location].
+        mode = "auto";
+        source = "custom";
+        custom_palette = "HinokiMoss";
+        # Recolor GTK3/GTK4 apps from the palette, following the mode.
+        templates.builtin_ids = ["gtk3" "gtk4"];
+      };
+      # Sunrise/sunset for theme auto mode (and night light, weather).
+      location.address = "Copenhagen, Denmark";
+      # Floating bar with pill-shaped widget groups.
+      bar.main = {
+        radius = 16;
+        margin_edge = 8;
+        background_opacity = 0.84;
+        capsule = true;
+        capsule_fill = "surface_container";
       };
     };
   };
