@@ -55,6 +55,11 @@
     firewall.enable = false;
   };
 
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+  };
+
   # xps13-specific nixpkgs additions (appended to the shared base overlays).
   nixpkgs.overlays = [inputs.nur.overlays.default];
 
