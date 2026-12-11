@@ -18,9 +18,15 @@
     ./hermes-vm.nix
   ];
 
-  boot.loader = {
-    systemd-boot.enable = true;
-    efi.canTouchEfiVariables = true;
+  boot = {
+    loader = {
+      systemd-boot.enable = true;
+      efi.canTouchEfiVariables = true;
+    };
+    # Build rpi4's uncached aarch64 derivations (mainly its nixos-hardware
+    # kernel) here under QEMU, deploying with --target-host rav@rpi4. Also
+    # adds aarch64-linux to nix's extra-platforms.
+    binfmt.emulatedSystems = ["aarch64-linux"];
   };
 
   networking = {
