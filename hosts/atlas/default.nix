@@ -30,8 +30,9 @@
       # Home Assistant runs on the host network: 8123 is the web UI, 21063
       # the HomeKit Bridge. UDP: mDNS/zeroconf (5353) and SSDP (1900)
       # discovery replies are multicast, which conntrack does not match,
-      # and Shelly CoIoT (5683) pushes are unsolicited.
-      allowedTCPPorts = [8123 21063];
+      # and Shelly CoIoT (5683) pushes are unsolicited. 1883 is Mosquitto,
+      # for Zigbee2MQTT on rpi4 over the LAN (password-authenticated).
+      allowedTCPPorts = [8123 21063 1883];
       allowedUDPPorts = [5353 1900 5683];
       # Allow the tailnet through the firewall without touching normal rules.
       trustedInterfaces = ["tailscale0"];
@@ -57,16 +58,26 @@
       openFirewall = true;
     };
     # MQTT broker for Home Assistant and the Zigbee2MQTT bridge on rpi4
-    # (ADR 0008). Anonymous, but 1883 is not opened on the LAN: only
-    # localhost (HA, host-networked) and the trusted tailnet reach it.
+    # (ADR 0008), open on the LAN with one password-authenticated user per
+    # client. The clear-text password files live on atlas, out of this
+    # (public) repo; create them (root-only is fine) before switching, or
+    # mosquitto will not start:
+    #   /var/lib/mosquitto-secrets/{zigbee2mqtt,homeassistant}
     mosquitto = {
       enable = true;
       listeners = [
         {
           port = 1883;
-          omitPasswordAuth = true;
-          settings.allow_anonymous = true;
-          acl = ["topic readwrite #"];
+          users = {
+            zigbee2mqtt = {
+              passwordFile = "/var/lib/mosquitto-secrets/zigbee2mqtt";
+              acl = ["readwrite #"];
+            };
+            homeassistant = {
+              passwordFile = "/var/lib/mosquitto-secrets/homeassistant";
+              acl = ["readwrite #"];
+            };
+          };
         }
       ];
     };

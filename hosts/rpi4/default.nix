@@ -90,9 +90,15 @@
           port = "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_ce0109eb7c4bef11be56c2a079f42d1b-if00-port0";
           adapter = "ember";
         };
-        # Mosquitto on atlas, over the tailnet (MagicDNS short name): atlas
-        # only accepts 1883 on tailscale0.
-        mqtt.server = "mqtt://atlas:1883";
+        # Mosquitto on atlas over the LAN (router DNS), independent of
+        # tailscale. The password must match atlas's
+        # /var/lib/mosquitto-secrets/zigbee2mqtt; add it to secret.yaml by
+        # hand as `mqtt_password: ...`.
+        mqtt = {
+          server = "mqtt://atlas.lan:1883";
+          user = "zigbee2mqtt";
+          password = "!secret.yaml mqtt_password";
+        };
         frontend = {
           enabled = true;
           port = 8080;

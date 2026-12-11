@@ -28,10 +28,13 @@ to be carried to HA on atlas.
   runs `services.mosquitto`, and HA's MQTT integration points at
   `localhost:1883`. Both are plain leaf config, not `myConfig` modules: each has
   one consumer and the nixpkgs modules already are the bundle (ADR 0002).
-- MQTT crosses the tailnet: Zigbee2MQTT targets `atlas` by MagicDNS short
-  name, and atlas opens 1883 only on `tailscale0`, so the broker allows
-  anonymous clients. Zigbee therefore depends on tailscale being up on both
-  hosts. No tailnet name or address is committed (the repo is public).
+- MQTT crosses the plain LAN, not the tailnet, so Zigbee does not depend on
+  tailscale being up: Zigbee2MQTT targets `atlas.lan` (router DNS) and atlas
+  opens 1883 on the LAN. In exchange the broker is password-authenticated,
+  one user per client (`zigbee2mqtt`, `homeassistant`). The clear-text
+  password files live in `/var/lib/mosquitto-secrets/` on atlas, and
+  Zigbee2MQTT reads its copy from `secret.yaml` (`mqtt_password`); both are
+  created by hand, since the repo is public and has no secrets tooling yet.
 - The Zigbee network key lives in `/var/lib/zigbee2mqtt/secret.yaml` on rpi4,
   not in the repo: it is seeded with `GENERATE` and zigbee2mqtt writes the key
   back. `pan_id`/`ext_pan_id` are fixed in nix instead, because the NixOS
