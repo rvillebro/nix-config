@@ -69,6 +69,9 @@
 
   hardware.enableRedistributableFirmware = true;
 
+  # Herdr connects over SSH and needs hc on the non-interactive PATH.
+  environment.systemPackages = [pkgs.unstable.herdr-core];
+
   services = {
     openssh.enable = true;
     tailscale = {
