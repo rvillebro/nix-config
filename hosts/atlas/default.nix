@@ -1,7 +1,9 @@
-# Headless server. The shared server profile currently deploys rpi4's
-# Home Assistant and Zigbee hardware, so Atlas only imports the base profile.
+# Headless server. Home Assistant moved here from rpi4 via the
+# home-assistant module (the Zigbee dongle stays on rpi4); hermes runs as a
+# microvm.
 {
   inputs,
+  outputs,
   pkgs,
   ...
 }: {
@@ -10,6 +12,7 @@
     (import ./disko.nix {})
     ./hardware-configuration.nix
     ../../modules/nixos/home-manager-wiring.nix
+    outputs.nixosModules
     ../../profiles/nixos/base.nix
     ./hermes-vm.nix
   ];
@@ -22,8 +25,21 @@
   networking = {
     hostName = "atlas";
     networkmanager.enable = true;
-    firewall.enable = true;
+    firewall = {
+      enable = true;
+      # Home Assistant runs on the host network: 8123 is the web UI, 21063
+      # the HomeKit Bridge. UDP: mDNS/zeroconf (5353) and SSDP (1900)
+      # discovery replies are multicast, which conntrack does not match,
+      # and Shelly CoIoT (5683) pushes are unsolicited.
+      allowedTCPPorts = [8123 21063];
+      allowedUDPPorts = [5353 1900 5683];
+      # Allow the tailnet through the firewall without touching normal rules.
+      trustedInterfaces = ["tailscale0"];
+    };
   };
+
+  # No Zigbee device: the dongle stays on rpi4 (ground floor) for radio reach.
+  myConfig.home-assistant.enable = true;
 
   services = {
     openssh = {
@@ -35,6 +51,10 @@
       };
     };
     xserver.videoDrivers = ["nvidia"];
+    tailscale = {
+      enable = true;
+      openFirewall = true;
+    };
   };
 
   # CUDA binary cache for NVIDIA packages (extra-*, so it appends to the

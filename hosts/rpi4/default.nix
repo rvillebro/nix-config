@@ -3,8 +3,6 @@
 # handful of plain per-box overrides true of this box.
 {
   inputs,
-  lib,
-  pkgs,
   outputs,
   ...
 }: {
@@ -39,7 +37,8 @@
   };
 
   boot = {
-    kernelPackages = pkgs.linuxKernel.packages.linux_rpi4;
+    # Kernel comes from nixos-hardware's raspberry-pi-4 module (nixpkgs
+    # removed linux_rpi4).
     initrd.availableKernelModules = ["xhci_pci" "usbhid" "usb_storage"];
     loader = {
       grub.enable = false;
@@ -56,18 +55,13 @@
   networking = {
     hostName = "rpi4";
     networkmanager.enable = true;
-    # Reach rpi4 over the tailnet, not the LAN: override the server profile's
-    # plain firewall-off posture (mkForce, since a plain set would not win).
+    # Firewall on; the tailnet is trusted. SSH (port 22) stays open on the
+    # LAN too via openssh's default openFirewall, as a fallback if tailscale
+    # is down.
     firewall = {
-      enable = lib.mkForce true;
+      enable = true;
       trustedInterfaces = ["tailscale0"];
     };
-  };
-
-  hardware.raspberry-pi."4".bluetooth.enable = true;
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = true;
   };
 
   hardware.enableRedistributableFirmware = true;
