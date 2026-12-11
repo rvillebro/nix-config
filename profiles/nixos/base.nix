@@ -7,6 +7,11 @@
   pkgs,
   ...
 }: {
+  # Secrets tooling for every host (ADR 0009). Inert until a host declares
+  # `sops.secrets`; hosts decrypt with their SSH host key (the module's
+  # default, derived from services.openssh.hostKeys).
+  imports = [inputs.sops-nix.nixosModules.sops];
+
   nixpkgs = {
     # Plain list, not mkDefault: overlays is a list option whose definitions
     # concatenate, so a host leaf can append (e.g. nur on xps13) without

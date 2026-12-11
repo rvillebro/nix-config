@@ -5,6 +5,7 @@
 {
   inputs,
   outputs,
+  config,
   pkgs,
   ...
 }: {
@@ -91,9 +92,7 @@
           adapter = "ember";
         };
         # Mosquitto on atlas over the LAN (router DNS), independent of
-        # tailscale. The password must match atlas's
-        # /var/lib/mosquitto-secrets/zigbee2mqtt; add it to secret.yaml by
-        # hand as `mqtt_password: ...`.
+        # tailscale. Both `!secret.yaml` values come from sops (below).
         mqtt = {
           server = "mqtt://atlas.lan:1883";
           user = "zigbee2mqtt";
@@ -104,9 +103,6 @@
           port = 8080;
         };
         advanced = {
-          # Kept out of this (public) repo: secret.yaml in the data dir is
-          # seeded with GENERATE below, and zigbee2mqtt writes the generated
-          # key back into it on first start.
           network_key = "!secret.yaml network_key";
           # Not secret (broadcast in beacons), but fixed here: the module
           # recopies configuration.yaml on every start, so GENERATE would
@@ -118,13 +114,34 @@
     };
   };
 
-  # Seed secret.yaml once so zigbee2mqtt generates the network key on its
-  # first start (runs in the data dir as the service user, umask 0077).
-  systemd.services.zigbee2mqtt.serviceConfig.ExecStartPre = [
-    (pkgs.writeShellScript "zigbee2mqtt-seed-secret" ''
-      [ -e secret.yaml ] || echo 'network_key: GENERATE' > secret.yaml
-    '')
-  ];
+  # Secrets (ADR 0009). zigbee2mqtt reads `!secret.yaml <key>` from its data
+  # dir, so sops renders secret.yaml and ExecStartPre copies it in on every
+  # start. The MQTT password is shared with atlas's broker (mqtt.yaml); the
+  # network key is rpi4-only and is stored as a YAML flow list in a string,
+  # e.g. "[1, 2, ..., 16]", so the template renders it as a list.
+  sops = {
+    secrets = {
+      "mosquitto/zigbee2mqtt".sopsFile = ../../secrets/mqtt.yaml;
+      "zigbee2mqtt/network_key".sopsFile = ../../secrets/rpi4.yaml;
+    };
+    templates."zigbee2mqtt-secret.yaml" = {
+      restartUnits = ["zigbee2mqtt.service"];
+      content = ''
+        mqtt_password: ${config.sops.placeholder."mosquitto/zigbee2mqtt"}
+        network_key: ${config.sops.placeholder."zigbee2mqtt/network_key"}
+      '';
+    };
+  };
+
+  # The unit is sandboxed (PrivateUsers), so the root-owned rendered file is
+  # handed over by systemd as a credential, then copied into the data dir by
+  # ExecStartPre (as the service user, in the data dir).
+  systemd.services.zigbee2mqtt.serviceConfig = {
+    LoadCredential = ["secret.yaml:${config.sops.templates."zigbee2mqtt-secret.yaml".path}"];
+    ExecStartPre = [
+      "${pkgs.coreutils}/bin/install -m 0600 \${CREDENTIALS_DIRECTORY}/secret.yaml secret.yaml"
+    ];
+  };
 
   # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
   system.stateVersion = "24.05";

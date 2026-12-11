@@ -24,6 +24,12 @@
       url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Secrets (ADR 0009): sops-encrypted files in secrets/, decrypted on the
+    # host at activation with its SSH host key.
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     hermes-agent.url = "github:NousResearch/hermes-agent/v0.23.6";
     # special hardware configurations
     hardware.url = "github:nixos/nixos-hardware";

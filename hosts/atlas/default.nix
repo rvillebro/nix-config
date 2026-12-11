@@ -4,6 +4,7 @@
 {
   inputs,
   outputs,
+  config,
   pkgs,
   ...
 }: {
@@ -59,10 +60,8 @@
     };
     # MQTT broker for Home Assistant and the Zigbee2MQTT bridge on rpi4
     # (ADR 0008), open on the LAN with one password-authenticated user per
-    # client. The clear-text password files live on atlas, out of this
-    # (public) repo; create them (root-only is fine) before switching, or
-    # mosquitto will not start:
-    #   /var/lib/mosquitto-secrets/{zigbee2mqtt,homeassistant}
+    # client. Passwords come from sops (ADR 0009); mosquitto loads them via
+    # LoadCredential, so the root-only secret files are fine.
     mosquitto = {
       enable = true;
       listeners = [
@@ -70,16 +69,29 @@
           port = 1883;
           users = {
             zigbee2mqtt = {
-              passwordFile = "/var/lib/mosquitto-secrets/zigbee2mqtt";
+              passwordFile = config.sops.secrets."mosquitto/zigbee2mqtt".path;
               acl = ["readwrite #"];
             };
             homeassistant = {
-              passwordFile = "/var/lib/mosquitto-secrets/homeassistant";
+              passwordFile = config.sops.secrets."mosquitto/homeassistant".path;
               acl = ["readwrite #"];
             };
           };
         }
       ];
+    };
+  };
+
+  # Secrets (ADR 0009). The zigbee2mqtt password is shared with rpi4, so it
+  # lives in mqtt.yaml (encrypted to both hosts); the rest is atlas-only.
+  sops.secrets = {
+    "mosquitto/zigbee2mqtt" = {
+      sopsFile = ../../secrets/mqtt.yaml;
+      restartUnits = ["mosquitto.service"];
+    };
+    "mosquitto/homeassistant" = {
+      sopsFile = ../../secrets/atlas.yaml;
+      restartUnits = ["mosquitto.service"];
     };
   };
 
