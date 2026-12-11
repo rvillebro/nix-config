@@ -1,6 +1,7 @@
 # Base home profile: the shared, person-level baseline for every User.
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
@@ -66,7 +67,11 @@
     };
     starship.enable = true;
 
-    bat.enable = true;
+    bat = {
+      enable = true;
+      # The terminal's 16 colors, so bat follows whatever the terminal uses.
+      config.theme = "ansi";
+    };
     btop.enable = true;
     eza.enable = true;
     aria2.enable = true;
@@ -82,7 +87,8 @@
     helix = {
       enable = true;
       settings = {
-        theme = "catppuccin_mocha";
+        # Desktop hosts swap in the Noctalia palette theme (umbriel.nix).
+        theme = lib.mkDefault "catppuccin_mocha";
         editor = {
           "line-number" = "relative";
           mouse = false;

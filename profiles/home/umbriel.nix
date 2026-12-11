@@ -114,186 +114,203 @@ in {
     dataFile."wallpapers/hinokimoss".source = pkgs.hinokimoss-wallpapers;
   };
 
-  programs.noctalia = {
-    enable = true;
-    # Changes made in Noctalia's settings GUI land in
-    # ~/.local/state/noctalia/settings.toml and override these values.
-    settings = {
-      shell = {
-        font_family = "FiraCode Nerd Font";
-        # Soft rather than glass: panels mostly open over text-heavy
-        # windows, where glass lets the text behind show through.
-        panel.transparency_mode = "soft";
-        # Spotlight-style launcher: one search field, a compact list and
-        # icon-only category chips. No pins; usage ordering fills the start.
-        launcher = {
-          layout = "simple";
-          categories = true;
-          category_icons_only = true;
-          app_grid = false;
-          compact = true;
-          sort_by_usage = true;
+  programs = {
+    noctalia = {
+      enable = true;
+      # Changes made in Noctalia's settings GUI land in
+      # ~/.local/state/noctalia/settings.toml and override these values.
+      settings = {
+        shell = {
+          font_family = "FiraCode Nerd Font";
+          # Soft rather than glass: panels mostly open over text-heavy
+          # windows, where glass lets the text behind show through.
+          panel.transparency_mode = "soft";
+          # Spotlight-style launcher: one search field, a compact list and
+          # icon-only category chips. No pins; usage ordering fills the start.
+          launcher = {
+            layout = "simple";
+            categories = true;
+            category_icons_only = true;
+            app_grid = false;
+            compact = true;
+            sort_by_usage = true;
+          };
+          # Session (power) menu, opened from the bar's power button or
+          # Mod+Escape (bound in ~/.config/umbriel/config.toml). Suspend locks
+          # explicitly; lid-close and other external sleep lock too, through
+          # lockscreen.lock_before_suspend (on by default). Escape suspends
+          # straight from the lock screen, which shows no power buttons.
+          session.actions = [
+            {
+              action = "lock";
+              shortcut = "1";
+            }
+            {
+              action = "logout";
+              shortcut = "2";
+            }
+            {
+              action = "lock_and_suspend";
+              label = "Suspend";
+              shortcut = "3";
+              lockscreen_shortcut = "Escape";
+            }
+            {
+              action = "reboot";
+              shortcut = "4";
+            }
+            {
+              action = "shutdown";
+              variant = "primary";
+              shortcut = "5";
+            }
+          ];
         };
-        # Session (power) menu, opened from the bar's power button or
-        # Mod+Escape (bound in ~/.config/umbriel/config.toml). Suspend locks
-        # explicitly; lid-close and other external sleep lock too, through
-        # lockscreen.lock_before_suspend (on by default). Escape suspends
-        # straight from the lock screen, which shows no power buttons.
-        session.actions = [
-          {
-            action = "lock";
-            shortcut = "1";
-          }
-          {
-            action = "logout";
-            shortcut = "2";
-          }
-          {
-            action = "lock_and_suspend";
-            label = "Suspend";
-            shortcut = "3";
-            lockscreen_shortcut = "Escape";
-          }
-          {
-            action = "reboot";
-            shortcut = "4";
-          }
-          {
-            action = "shutdown";
-            variant = "primary";
-            shortcut = "5";
-          }
-        ];
-      };
-      theme = {
-        # Light by day, dark from sunset; the schedule comes from [location].
-        mode = "auto";
-        source = "custom";
-        custom_palette = "HinokiMoss";
-        # Recolor GTK3/GTK4 apps and Umbriel (window borders, title and tab
-        # bars, overview) from the palette, following the mode. The umbriel
-        # template adds its include to ~/.config/umbriel/config.toml itself.
-        templates.builtin_ids = ["gtk3" "gtk4" "umbriel"];
-      };
-      # Sunrise/sunset for theme auto mode (and night light, weather).
-      location.address = "Copenhagen, Denmark";
-      # The picker (control center, or the launcher's /wall) browses the
-      # HinokiMoss set; the hooks keep it on the half matching the theme.
-      wallpaper.directory = wallpaperDir;
-      hooks = {
-        started = "${wallpaperFollowMode}";
-        theme_mode_changed = "${wallpaperFollowMode}";
-      };
-      # "Ma" bar: one floating bar, no inner pills, few widgets. The bell sits
-      # left of the clock; a power button replaces the control-center icon
-      # (Mod+C still opens it). Bluetooth sits beside the network icon,
-      # always shown so its right-click power toggle stays reachable.
-      # Wallpaper, clipboard and brightness live in the control center (or
-      # the launcher's /wall).
-      bar.main = {
-        radius = 16;
-        margin_edge = 8;
-        background_opacity = 0.84;
-        capsule = false;
-        widget_spacing = 10;
-        start = ["launcher" "workspaces"];
-        center = ["notifications" "clock"];
-        end = ["media" "tray" "network" "bluetooth" "volume" "battery" "session"];
-      };
-      widget = {
-        # Dots: an unlabeled pill for the active workspace.
-        workspaces = {
-          style = "regular";
-          show_labels = false;
+        theme = {
+          # Light by day, dark from sunset; the schedule comes from [location].
+          mode = "auto";
+          source = "custom";
+          custom_palette = "HinokiMoss";
+          # Recolor GTK3/GTK4 apps, Umbriel (window borders, title and tab bars,
+          # overview), Ghostty, Helix and btop from the palette, following the
+          # mode. The umbriel template adds its include to
+          # ~/.config/umbriel/config.toml itself; btop.conf is not nix-managed,
+          # so the btop template selects its theme there.
+          templates = {
+            builtin_ids = ["gtk3" "gtk4" "umbriel" "ghostty" "helix" "btop"];
+            # herdr, herdr-app and Zed: community templates, fetched once from
+            # api.noctalia.dev and cached in ~/.local/state/noctalia. Their
+            # configs live outside nix: herdr-app and Zed select the noctalia
+            # theme in their own settings.json.
+            enable_community_templates = true;
+            community_ids = ["herdr" "herdr-app" "zed"];
+          };
         };
-        clock.format = "{:%A %d %b  %H:%M}";
-        # Only there while something is actually playing.
-        media = {
-          hide_when_no_media = true;
-          hide_when_idle = true;
+        # Sunrise/sunset for theme auto mode (and night light, weather).
+        location.address = "Copenhagen, Denmark";
+        # The picker (control center, or the launcher's /wall) browses the
+        # HinokiMoss set; the hooks keep it on the half matching the theme.
+        wallpaper.directory = wallpaperDir;
+        hooks = {
+          started = "${wallpaperFollowMode}";
+          theme_mode_changed = "${wallpaperFollowMode}";
         };
-        # Glyph only; the label is revealed on hover.
-        network.peek = true;
-        bluetooth.peek = true;
-        volume.peek = true;
-        battery.peek = true;
-      };
-      # "Shoji" lock screen: the desktop frosts over (blurred, charcoal tint)
-      # and fades in; a bare clock and date above a slim password field. No
-      # power buttons, weather or media (Escape suspends, see session above).
-      lockscreen = {
-        blurred_desktop = true;
-        blur_intensity = 0.8;
-        tint_color = "surface";
-        tint_intensity = 0.65;
-        transition = ["fade"];
-        transition_duration = 600;
-      };
-      # Positions are logical pixels on the 1920x1080 panel. Noctalia copies
-      # this section into settings.toml, which would then shadow later edits
-      # here; the activation step at the bottom drops that copy on switch.
-      lockscreen_widgets = let
-        # Text straight on the frosted background, no rounded box behind it.
-        text = color: format: {
-          inherit color format;
-          shadow = false;
-          background = false;
-          center_text = true;
+        # "Ma" bar: one floating bar, no inner pills, few widgets. The bell sits
+        # left of the clock; a power button replaces the control-center icon
+        # (Mod+C still opens it). Bluetooth sits beside the network icon,
+        # always shown so its right-click power toggle stays reachable.
+        # Wallpaper, clipboard and brightness live in the control center (or
+        # the launcher's /wall).
+        bar.main = {
+          radius = 16;
+          margin_edge = 8;
+          background_opacity = 0.84;
+          capsule = false;
+          widget_spacing = 10;
+          start = ["launcher" "workspaces"];
+          center = ["notifications" "clock"];
+          end = ["media" "tray" "network" "bluetooth" "volume" "battery" "session"];
         };
-        place = cy: box_width: box_height: {
-          output = "eDP-1";
-          cx = 960.0;
-          inherit cy box_width box_height;
-          rotation = 0.0;
-        };
-      in {
-        enabled = true;
-        widget_order = ["lock-time" "lock-date" "lockscreen-login-box@eDP-1"];
         widget = {
-          lock-time =
-            place 400.0 520.0 140.0
-            // {
-              type = "clock";
-              settings = text "on_surface" "{:%H:%M}";
-            };
-          lock-date =
-            place 500.0 420.0 26.0
-            // {
-              type = "clock";
-              settings = text "on_surface_variant" "{:%A %d %b}";
-            };
-          "lockscreen-login-box@eDP-1" =
-            place 640.0 460.0 60.0
-            // {
-              type = "login_box";
-              settings = {
-                layout = "compact";
-                show_session_buttons = false;
-                show_media = false;
-                show_weather = false;
-                show_keyboard_layout = false;
-                show_login_button = false;
-                show_password_reveal = false;
-                center_password_text = true;
-                background_opacity = 0.0;
-                background_radius = 16.0;
-                input_opacity = 0.7;
-                input_radius = 14.0;
-              };
-            };
+          # Dots: an unlabeled pill for the active workspace.
+          workspaces = {
+            style = "regular";
+            show_labels = false;
+          };
+          clock.format = "{:%A %d %b  %H:%M}";
+          # Only there while something is actually playing.
+          media = {
+            hide_when_no_media = true;
+            hide_when_idle = true;
+          };
+          # Glyph only; the label is revealed on hover.
+          network.peek = true;
+          bluetooth.peek = true;
+          volume.peek = true;
+          battery.peek = true;
         };
-      };
-      # Quiet toasts under the clock; history in the control center,
-      # grouped by app.
-      notification = {
-        show_app_name = false;
-        show_actions = true;
-        position = "top_center";
-        group_by_app = true;
-        border = true;
-        border_color = "outline_variant";
+        # "Shoji" lock screen: the desktop frosts over (blurred, charcoal tint)
+        # and fades in; a bare clock and date above a slim password field. No
+        # power buttons, weather or media (Escape suspends, see session above).
+        lockscreen = {
+          blurred_desktop = true;
+          blur_intensity = 0.8;
+          tint_color = "surface";
+          tint_intensity = 0.65;
+          transition = ["fade"];
+          transition_duration = 600;
+        };
+        # Positions are logical pixels on the 1920x1080 panel. Noctalia copies
+        # this section into settings.toml, which would then shadow later edits
+        # here; the activation step at the bottom drops that copy on switch.
+        lockscreen_widgets = let
+          # Text straight on the frosted background, no rounded box behind it.
+          text = color: format: {
+            inherit color format;
+            shadow = false;
+            background = false;
+            center_text = true;
+          };
+          place = cy: box_width: box_height: {
+            output = "eDP-1";
+            cx = 960.0;
+            inherit cy box_width box_height;
+            rotation = 0.0;
+          };
+        in {
+          enabled = true;
+          widget_order = ["lock-time" "lock-date" "lockscreen-login-box@eDP-1"];
+          widget = {
+            lock-time =
+              place 400.0 520.0 140.0
+              // {
+                type = "clock";
+                settings = text "on_surface" "{:%H:%M}";
+              };
+            lock-date =
+              place 500.0 420.0 26.0
+              // {
+                type = "clock";
+                settings = text "on_surface_variant" "{:%A %d %b}";
+              };
+            "lockscreen-login-box@eDP-1" =
+              place 640.0 460.0 60.0
+              // {
+                type = "login_box";
+                settings = {
+                  layout = "compact";
+                  show_session_buttons = false;
+                  show_media = false;
+                  show_weather = false;
+                  show_keyboard_layout = false;
+                  show_login_button = false;
+                  show_password_reveal = false;
+                  center_password_text = true;
+                  background_opacity = 0.0;
+                  background_radius = 16.0;
+                  input_opacity = 0.7;
+                  input_radius = 14.0;
+                };
+              };
+          };
+        };
+        # Quiet toasts under the clock; history in the control center,
+        # grouped by app.
+        notification = {
+          show_app_name = false;
+          show_actions = true;
+          position = "top_center";
+          group_by_app = true;
+          border = true;
+          border_color = "outline_variant";
+        };
       };
     };
+
+    # Apps Noctalia recolors from the palette (theme.templates above); the
+    # templates write a theme named noctalia that flips with the mode.
+    ghostty.settings.theme = "noctalia";
+    helix.settings.theme = "noctalia";
   };
 
   # Noctalia persists the lock screen layout into its GUI state file, which

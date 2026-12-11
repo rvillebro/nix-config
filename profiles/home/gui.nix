@@ -164,7 +164,6 @@
       enableBashIntegration = true;
       installBatSyntax = true;
       settings = {
-        theme = "Japanesque";
         window-padding-x = 8;
         window-padding-y = 8;
         window-padding-balance = true;

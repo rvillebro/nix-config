@@ -15,7 +15,6 @@
 
   home.packages = [
     pkgs.unstable.herdr-desktop
-    pkgs.yazi
     pkgs.lazygit
   ];
 
