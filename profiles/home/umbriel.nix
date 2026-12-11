@@ -3,6 +3,7 @@
 # Imported explicitly by the User leaf (ADR 0003). Compositor keybinds and
 # autostart live in the user's ~/.config/umbriel/config.toml, outside nix.
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -11,8 +12,32 @@
   # Exact cursor theme directory name under the package's share/icons —
   # xcursor resolves by directory name (case-sensitive), and the greeter
   # resolves the same way, so login and session cursors match.
-  cursorName = "catppuccin-mocha-mauve-cursors";
+  cursorName = "everforest-cursors";
   cursorSize = 24;
+
+  # HinokiMoss wallpapers (pkgs/modules/default/hinokimoss-wallpapers), linked
+  # at a stable path so a picked wallpaper survives rebuilds.
+  wallpaperDir = "${config.xdg.dataHome}/wallpapers/hinokimoss";
+  # Noctalia's directory_light/dark are ignored in auto mode, so this picks
+  # the day or night version itself: at startup and whenever the theme flips.
+  # It keeps the chosen design (enzan, enso, sansui) and swaps its -dark/-light
+  # half; with no design chosen it starts at enzan; any other picture is left.
+  wallpaperFollowMode = pkgs.writeShellScript "noctalia-wallpaper-follow-mode" ''
+    noctalia=${config.programs.noctalia.package}/bin/noctalia
+    dir=${wallpaperDir}
+    mode=$($noctalia msg theme-mode-get)
+    cur=$($noctalia msg wallpaper-get)
+    case "$cur" in
+      "$dir"/*-dark.png | "$dir"/*-light.png)
+        name=''${cur##*/}
+        name=''${name%-*}
+        ;;
+      */share/noctalia/assets/* | "") name=enzan ;;
+      *) [ -e "$cur" ] && exit 0 || name=enzan ;;
+    esac
+    want="$dir/$name-$mode.png"
+    [ "$cur" = "$want" ] || $noctalia msg wallpaper-set "$want"
+  '';
 in {
   imports = [inputs.noctalia.homeModules.default];
 
@@ -47,7 +72,7 @@ in {
   ];
 
   home.pointerCursor = {
-    package = pkgs.catppuccin-cursors.mochaMauve;
+    package = pkgs.everforest-cursors;
     name = cursorName;
     size = cursorSize;
     gtk.enable = true;
@@ -82,9 +107,12 @@ in {
 
   # One JSON file per palette; pick another in Noctalia (Settings → Theme)
   # or by changing theme.custom_palette below.
-  xdg.configFile = lib.mapAttrs' (name: palette:
-    lib.nameValuePair "noctalia/palettes/${name}.json" {text = builtins.toJSON palette;})
-  (import ./noctalia-palettes.nix);
+  xdg = {
+    configFile = lib.mapAttrs' (name: palette:
+      lib.nameValuePair "noctalia/palettes/${name}.json" {text = builtins.toJSON palette;})
+    (import ./noctalia-palettes.nix);
+    dataFile."wallpapers/hinokimoss".source = pkgs.hinokimoss-wallpapers;
+  };
 
   programs.noctalia = {
     enable = true;
@@ -149,6 +177,13 @@ in {
       };
       # Sunrise/sunset for theme auto mode (and night light, weather).
       location.address = "Copenhagen, Denmark";
+      # The picker (control center, or the launcher's /wall) browses the
+      # HinokiMoss set; the hooks keep it on the half matching the theme.
+      wallpaper.directory = wallpaperDir;
+      hooks = {
+        started = "${wallpaperFollowMode}";
+        theme_mode_changed = "${wallpaperFollowMode}";
+      };
       # "Ma" bar: one floating bar, no inner pills, few widgets. The bell sits
       # left of the clock; a power button replaces the control-center icon
       # (Mod+C still opens it). Bluetooth sits beside the network icon,

@@ -59,9 +59,9 @@
     displayManager.noctalia-greeter = {
       enable = true;
       # Matches the "Shoji" lock screen: HinokiMoss (dark only, the greeter
-      # has no day/night mode) on solid charcoal, FiraCode, no logo or scheme
-      # picker. Declared here rather than via Noctalia's Greeter Sync, which
-      # needs polkit and keeps its state outside nix.
+      # has no day/night mode) over the night Enzan wallpaper, FiraCode, no
+      # logo or scheme picker. Declared here rather than via Noctalia's
+      # Greeter Sync, which needs polkit and keeps its state outside nix.
       settings = let
         p = (import ../home/noctalia-palettes.nix).HinokiMoss.dark;
       in {
@@ -97,7 +97,10 @@
             surface_variant = p.surface_container;
             outline = p.outline_variant;
           };
-          wallpaper.fill_color = p.surface;
+          wallpaper = {
+            path = "${pkgs.hinokimoss-wallpapers}/enzan-dark.png";
+            fill_color = p.surface;
+          };
         };
         # Date language comes from LC_TIME in /etc/locale.conf (Danish).
         clock = {
@@ -107,9 +110,9 @@
         };
         keyboard.layout = "dk";
         cursor = {
-          theme = "catppuccin-mocha-mauve-cursors";
+          theme = "everforest-cursors";
           size = 24;
-          path = pkgs.catppuccin-cursors.mochaMauve;
+          path = pkgs.everforest-cursors;
         };
       };
     };
