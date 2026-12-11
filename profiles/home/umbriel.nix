@@ -108,7 +108,9 @@ in {
         };
         # Session (power) menu, opened from the bar's power button or
         # Mod+Escape (bound in ~/.config/umbriel/config.toml). Suspend locks
-        # first: nothing else locks before sleep (see hypridle below).
+        # explicitly; lid-close and other external sleep lock too, through
+        # lockscreen.lock_before_suspend (on by default). Escape suspends
+        # straight from the lock screen, which shows no power buttons.
         session.actions = [
           {
             action = "lock";
@@ -122,6 +124,7 @@ in {
             action = "lock_and_suspend";
             label = "Suspend";
             shortcut = "3";
+            lockscreen_shortcut = "Escape";
           }
           {
             action = "reboot";
@@ -177,6 +180,71 @@ in {
         volume.peek = true;
         battery.peek = true;
       };
+      # "Shoji" lock screen: the desktop frosts over (blurred, charcoal tint)
+      # and fades in; a bare clock and date above a slim password field. No
+      # power buttons, weather or media (Escape suspends, see session above).
+      lockscreen = {
+        blurred_desktop = true;
+        blur_intensity = 0.8;
+        tint_color = "surface";
+        tint_intensity = 0.65;
+        transition = ["fade"];
+        transition_duration = 600;
+      };
+      # Positions are logical pixels on the 1920x1080 panel. Noctalia copies
+      # this section into settings.toml, which would then shadow later edits
+      # here; the activation step at the bottom drops that copy on switch.
+      lockscreen_widgets = let
+        # Text straight on the frosted background, no rounded box behind it.
+        text = color: format: {
+          inherit color format;
+          shadow = false;
+          background = false;
+          center_text = true;
+        };
+        place = cy: box_width: box_height: {
+          output = "eDP-1";
+          cx = 960.0;
+          inherit cy box_width box_height;
+          rotation = 0.0;
+        };
+      in {
+        enabled = true;
+        widget_order = ["lock-time" "lock-date" "lockscreen-login-box@eDP-1"];
+        widget = {
+          lock-time =
+            place 400.0 520.0 140.0
+            // {
+              type = "clock";
+              settings = text "on_surface" "{:%H:%M}";
+            };
+          lock-date =
+            place 500.0 420.0 26.0
+            // {
+              type = "clock";
+              settings = text "on_surface_variant" "{:%A %d %b}";
+            };
+          "lockscreen-login-box@eDP-1" =
+            place 640.0 460.0 60.0
+            // {
+              type = "login_box";
+              settings = {
+                layout = "compact";
+                show_session_buttons = false;
+                show_media = false;
+                show_weather = false;
+                show_keyboard_layout = false;
+                show_login_button = false;
+                show_password_reveal = false;
+                center_password_text = true;
+                background_opacity = 0.0;
+                background_radius = 16.0;
+                input_opacity = 0.7;
+                input_radius = 14.0;
+              };
+            };
+        };
+      };
       # Quiet toasts under the clock; history in the control center,
       # grouped by app.
       notification = {
@@ -189,6 +257,22 @@ in {
       };
     };
   };
+
+  # Noctalia persists the lock screen layout into its GUI state file, which
+  # outranks the nix config above. Drop that copy on every switch so the
+  # declared layout applies (Noctalia writes it back from the merged config).
+  # Layout tweaks made in Noctalia's editor are lost at the next switch.
+  home.activation.noctaliaLockscreenFromNix = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    state="$HOME/.local/state/noctalia/settings.toml"
+    if [ -f "$state" ] && ${pkgs.gnugrep}/bin/grep -q '^\[lockscreen_widgets\]' "$state"; then
+      run ${pkgs.gawk}/bin/awk '
+        /^[[:space:]]*\[lockscreen_widgets[].]/ { skip = 1; next }
+        /^[[:space:]]*\[/ { skip = 0 }
+        !skip
+      ' "$state" > "$state.tmp"
+      run mv "$state.tmp" "$state"
+    fi
+  '';
 
   # Idle daemon for the Umbriel session: it listens on ext-idle-notify-v1,
   # which Umbriel implements, so this Hyprland-packaged daemon works here

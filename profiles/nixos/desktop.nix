@@ -58,8 +58,53 @@
 
     displayManager.noctalia-greeter = {
       enable = true;
-      settings = {
+      # Matches the "Shoji" lock screen: HinokiMoss (dark only, the greeter
+      # has no day/night mode) on solid charcoal, FiraCode, no logo or scheme
+      # picker. Declared here rather than via Noctalia's Greeter Sync, which
+      # needs polkit and keeps its state outside nix.
+      settings = let
+        p = (import ../home/noctalia-palettes.nix).HinokiMoss.dark;
+      in {
         session.default = "Umbriel";
+        user.default = "rav";
+        appearance = {
+          scheme = "Synced";
+          theme_mode = "dark";
+          font_family = "FiraCode Nerd Font";
+          hide_logo = true;
+          scheme_selector_position = "hidden";
+          power_buttons_position = "bottom-right";
+          # The greeter's palette keys; surface_variant and outline map to
+          # the shell's surface_container and outline_variant.
+          palette = {
+            inherit
+              (p)
+              primary
+              on_primary
+              secondary
+              on_secondary
+              tertiary
+              on_tertiary
+              error
+              on_error
+              surface
+              on_surface
+              on_surface_variant
+              shadow
+              hover
+              on_hover
+              ;
+            surface_variant = p.surface_container;
+            outline = p.outline_variant;
+          };
+          wallpaper.fill_color = p.surface;
+        };
+        # Date language comes from LC_TIME in /etc/locale.conf (Danish).
+        clock = {
+          time_format = "{:%H:%M}";
+          date_format = "%A %d %b";
+          time_font_size = 64;
+        };
         keyboard.layout = "dk";
         cursor = {
           theme = "catppuccin-mocha-mauve-cursors";
