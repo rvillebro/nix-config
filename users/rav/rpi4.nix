@@ -1,8 +1,9 @@
-# Host-wired User leaf for rpi4: base + dev personas.
+# Host-wired User leaf for rpi4: base persona only. No dev profile: its
+# unstable nodejs has no aarch64 binary cache hit and takes hours to compile
+# on the Pi.
 {
   imports = [
     ../../profiles/home/base.nix
-    ../../profiles/home/dev.nix
   ];
 
   home = {

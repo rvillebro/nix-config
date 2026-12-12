@@ -1,0 +1,21 @@
+# sops recipients (ADR 0009). The admin key is rav's SSH key, used natively by
+# sops (it reads ~/.ssh/id_ed25519). Hosts decrypt with their SSH host key,
+# converted to age:
+#   ssh-keyscan -t ed25519 <host> | nix run nixpkgs#ssh-to-age
+# After changing recipients, re-key every file they apply to:
+#   nix run nixpkgs#sops -- updatekeys secrets/<file>.yaml
+keys:
+  - &admin "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+ASWxPmbc8FIcpGTf/UhR6XVcNRiKOevlY+9cB5lAR"
+  - &atlas age1ndjutk5vec8dk7wjeuuevw3kyhg4mlh8dzq2qsr9pzm960yu493qftwzwd
+  - &rpi4 age14uc4dpnga7elket9mc5kkunt4yu99dkuth5ufqm9mn3pdyz38uhqhc44f9
+creation_rules:
+  # Shared by the MQTT broker (atlas) and the Zigbee2MQTT bridge (rpi4).
+  - path_regex: ^secrets/mqtt\.yaml$
+    key_groups:
+      - age: [*admin, *atlas, *rpi4]
+  - path_regex: ^secrets/atlas\.yaml$
+    key_groups:
+      - age: [*admin, *atlas]
+  - path_regex: ^secrets/rpi4\.yaml$
+    key_groups:
+      - age: [*admin, *rpi4]

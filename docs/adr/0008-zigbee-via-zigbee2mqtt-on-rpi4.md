@@ -1,6 +1,8 @@
 # Zigbee reaches Home Assistant via Zigbee2MQTT on rpi4
 
-*Executed 2026-12, alongside the Home Assistant move to atlas (ADR 0007).*
+*Executed 2026-12, alongside the Home Assistant move to atlas (ADR 0007).
+Secret handling superseded by ADR 0009: the MQTT passwords and the network
+key now come from sops-nix instead of hand-made files.*
 
 Home Assistant moved to atlas, but atlas sits in the basement, out of radio
 reach of the Zigbee devices. rpi4, central on the ground floor, has always
