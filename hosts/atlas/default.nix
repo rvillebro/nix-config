@@ -1,6 +1,7 @@
 # Headless server. Home Assistant moved here from rpi4 via the
 # home-assistant module (the Zigbee dongle stays on rpi4); hermes runs as a
-# microvm.
+# microvm. The Binance collector moved here from rpi4, so the private
+# `cryptic` source is only ever fetched on atlas.
 {
   inputs,
   outputs,
@@ -46,9 +47,25 @@
     };
   };
 
-  # No Zigbee device: the dongle stays on rpi4 (ground floor) for radio reach,
-  # bridged in over MQTT by Zigbee2MQTT (ADR 0008).
-  myConfig.home-assistant.enable = true;
+  myConfig = {
+    # No Zigbee device: the dongle stays on rpi4 (ground floor) for radio
+    # reach, bridged in over MQTT by Zigbee2MQTT (ADR 0008).
+    home-assistant.enable = true;
+
+    # Binance market-data collectors (stream and rest); rav reads the data
+    # through the module's `data` group.
+    binance-collector = {
+      stream = {
+        enable = true;
+        configFile = ./binance/stream_config.json;
+      };
+      rest = {
+        enable = true;
+        configFile = ./binance/rest_config.json;
+      };
+      readers = ["rav"];
+    };
+  };
 
   services = {
     openssh = {
