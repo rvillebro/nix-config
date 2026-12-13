@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/deploy-satellite:*)",
+      "Bash(./scripts/deploy-satellite:*)"
+    ]
+  }
+}
