@@ -44,7 +44,9 @@
   # the user owns: Umbriel applies its includes first and the including file
   # last, so local experiments there sit on top of nix.toml and apply on save.
   # Noctalia's umbriel template also expects its noctalia.toml include there.
-  # The stub is only written when config.toml is missing, never over it.
+  # The stub is only written when config.toml is missing, never over it; on
+  # every switch an existing config.toml that no longer includes nix.toml
+  # gets a warning instead.
   umbrielConfigStub = pkgs.writeText "umbriel-config-stub.toml" ''
     # Local Umbriel config. The managed config is nix.toml, from
     # profiles/home/umbriel/config.toml in nix-config; edit that and rebuild
@@ -341,6 +343,10 @@ in {
       cfg="${config.xdg.configHome}/umbriel/config.toml"
       if [ ! -e "$cfg" ]; then
         run install -Dm644 ${umbrielConfigStub} "$cfg"
+      elif ! ${pkgs.gnugrep}/bin/grep -v '^[[:space:]]*#' "$cfg" \
+        | ${pkgs.gnugrep}/bin/grep -q '"nix\.toml"'; then
+        # Never rewrite the user's file; just say the nix config is unused.
+        warnEcho "$cfg does not include nix.toml, so Umbriel ignores the nix-managed config. Add \"nix.toml\" to its [include] files."
       fi
     '';
 
