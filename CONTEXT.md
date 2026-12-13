@@ -17,7 +17,7 @@ The NixOS module that runs the Binance data-collection services on the rpi4 host
 _Avoid_: Data collection service, collector config
 
 **Umbriel**:
-The Wayland compositor providing xps13's graphical session (ADR 0005), adopted after a trial as a second session. Its user config lives outside nix in `~/.config/umbriel/config.toml` (live-reloadable); nix installs only the package.
+The Wayland compositor providing xps13's graphical session (ADR 0005), adopted after a trial as a second session. Its config is `profiles/home/umbriel/config.toml`, installed read-only as `~/.config/umbriel/nix.toml`; the writable `~/.config/umbriel/config.toml` includes it and holds live-reloadable local experiments on top.
 _Avoid_: compositor (unqualified), window manager (loosely), desktop environment
 
 **Noctalia Shell**:

@@ -1,7 +1,8 @@
 # Umbriel home profile: the desktop session for graphical machines —
 # theming, the Noctalia shell, idle locking, and clipboard tooling (ADR 0005).
-# Imported explicitly by the User leaf (ADR 0003). Compositor keybinds and
-# autostart live in the user's ~/.config/umbriel/config.toml, outside nix.
+# Imported explicitly by the User leaf (ADR 0003). The compositor config
+# (keybinds, autostart, rules) is ./umbriel/config.toml, installed read-only
+# as ~/.config/umbriel/nix.toml; see umbrielConfigStub below.
 {
   config,
   inputs,
@@ -37,6 +38,24 @@
     esac
     want="$dir/$name-$mode.png"
     [ "$cur" = "$want" ] || $noctalia msg wallpaper-set "$want"
+  '';
+
+  # Umbriel reads ~/.config/umbriel/config.toml, which stays a writable file
+  # the user owns: Umbriel applies its includes first and the including file
+  # last, so local experiments there sit on top of nix.toml and apply on save.
+  # Noctalia's umbriel template also expects its noctalia.toml include there.
+  # The stub is only written when config.toml is missing, never over it; on
+  # every switch an existing config.toml that no longer includes nix.toml
+  # gets a warning instead.
+  umbrielConfigStub = pkgs.writeText "umbriel-config-stub.toml" ''
+    # Local Umbriel config. The managed config is nix.toml, from
+    # profiles/home/umbriel/config.toml in nix-config; edit that and rebuild
+    # to make a change permanent. Settings below are applied on top of it.
+    [include]
+    files = ["nix.toml"]
+
+    [include.optional]
+    files = ["noctalia.toml"]
   '';
 in {
   imports = [inputs.noctalia.homeModules.default];
@@ -108,9 +127,11 @@ in {
   # One JSON file per palette; pick another in Noctalia (Settings → Theme)
   # or by changing theme.custom_palette below.
   xdg = {
-    configFile = lib.mapAttrs' (name: palette:
-      lib.nameValuePair "noctalia/palettes/${name}.json" {text = builtins.toJSON palette;})
-    (import ./noctalia-palettes.nix);
+    configFile =
+      lib.mapAttrs' (name: palette:
+        lib.nameValuePair "noctalia/palettes/${name}.json" {text = builtins.toJSON palette;})
+      (import ./noctalia-palettes.nix)
+      // {"umbriel/nix.toml".source = ./umbriel/config.toml;};
     dataFile."wallpapers/hinokimoss".source = pkgs.hinokimoss-wallpapers;
   };
 
@@ -136,7 +157,7 @@ in {
             sort_by_usage = true;
           };
           # Session (power) menu, opened from the bar's power button or
-          # Mod+Escape (bound in ~/.config/umbriel/config.toml). Suspend locks
+          # Mod+Escape (bound in ./umbriel/config.toml). Suspend locks
           # explicitly; lid-close and other external sleep lock too, through
           # lockscreen.lock_before_suspend (on by default). Escape suspends
           # straight from the lock screen, which shows no power buttons.
@@ -317,17 +338,30 @@ in {
   # outranks the nix config above. Drop that copy on every switch so the
   # declared layout applies (Noctalia writes it back from the merged config).
   # Layout tweaks made in Noctalia's editor are lost at the next switch.
-  home.activation.noctaliaLockscreenFromNix = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    state="$HOME/.local/state/noctalia/settings.toml"
-    if [ -f "$state" ] && ${pkgs.gnugrep}/bin/grep -q '^\[lockscreen_widgets\]' "$state"; then
-      run ${pkgs.gawk}/bin/awk '
-        /^[[:space:]]*\[lockscreen_widgets[].]/ { skip = 1; next }
-        /^[[:space:]]*\[/ { skip = 0 }
-        !skip
-      ' "$state" > "$state.tmp"
-      run mv "$state.tmp" "$state"
-    fi
-  '';
+  home.activation = {
+    umbrielConfigStub = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      cfg="${config.xdg.configHome}/umbriel/config.toml"
+      if [ ! -e "$cfg" ]; then
+        run install -Dm644 ${umbrielConfigStub} "$cfg"
+      elif ! ${pkgs.gnugrep}/bin/grep -v '^[[:space:]]*#' "$cfg" \
+        | ${pkgs.gnugrep}/bin/grep -q '"nix\.toml"'; then
+        # Never rewrite the user's file; just say the nix config is unused.
+        warnEcho "$cfg does not include nix.toml, so Umbriel ignores the nix-managed config. Add \"nix.toml\" to its [include] files."
+      fi
+    '';
+
+    noctaliaLockscreenFromNix = lib.hm.dag.entryAfter ["writeBoundary"] ''
+      state="$HOME/.local/state/noctalia/settings.toml"
+      if [ -f "$state" ] && ${pkgs.gnugrep}/bin/grep -q '^\[lockscreen_widgets\]' "$state"; then
+        run ${pkgs.gawk}/bin/awk '
+          /^[[:space:]]*\[lockscreen_widgets[].]/ { skip = 1; next }
+          /^[[:space:]]*\[/ { skip = 0 }
+          !skip
+        ' "$state" > "$state.tmp"
+        run mv "$state.tmp" "$state"
+      fi
+    '';
+  };
 
   # Idle daemon for the Umbriel session: it listens on ext-idle-notify-v1,
   # which Umbriel implements, so this Hyprland-packaged daemon works here
