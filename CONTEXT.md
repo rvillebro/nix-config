@@ -33,8 +33,16 @@ A reusable category config (`profiles/nixos/` for a kind of machine, `profiles/h
 _Avoid_: Role, persona, category, bundle
 
 **Host**:
-A NixOS machine configuration (`hosts/<name>/`), declared as a `nixosConfiguration` in the flake. Currently: `xps13`, `rpi4`, `nixos-wsl`. The leaf for machines: its leaf file is the complete inventory of what the machine pulls in — the profile(s) that fit it, its hardware, and the Users it declares — and it overrides anything true of only that box (`mkForce` only when a plain set would not win). A Host only sets NixOS-level things; home-level configuration, even machine-specific, belongs in the User file. A Host always declares its own Users — both the system-level `users.users.<name>` entry and the `home-manager.users.*` wiring; the flake never wires Users to a Host behind the Host's back.
+A NixOS machine configuration (`hosts/<name>/`), declared as a `nixosConfiguration` in the flake. Currently: `atlas`, `xps13`, `rpi4`, `hermes` (a microvm deployed as part of atlas), `nixos-wsl`. Each NixOS Host is a Core host or a Satellite, apart from `hermes` and `nixos-wsl` (ADR 0010). The leaf for machines: its leaf file is the complete inventory of what the machine pulls in — the profile(s) that fit it, its hardware, and the Users it declares — and it overrides anything true of only that box (`mkForce` only when a plain set would not win). A Host only sets NixOS-level things; home-level configuration, even machine-specific, belongs in the User file. A Host always declares its own Users — both the system-level `users.users.<name>` entry and the `home-manager.users.*` wiring; the flake never wires Users to a Host behind the Host's back.
 _Avoid_: Machine, system, box
+
+**Core host**:
+A Host that holds what the owner cares about, so no agent gets a password-free path to root on it (ADR 0010). Sudo asks for a password, the owner runs `switch`, and agents may only build and diff. Currently: `atlas`, `xps13`.
+_Avoid_: Main host, primary, trusted host
+
+**Satellite**:
+A small, exposable Host that any agent on atlas may redeploy without a password, through `scripts/deploy-satellite` (ADR 0010). It imports the satellite Profile (passwordless sudo for wheel, keys-only sshd), accepts SSH only from the keys its Host leaf lists (core hosts and the owner's phone), holds no outbound credentials apart from narrow service credentials, and reaches core hosts over Tailscale only on the service ports it needs. Currently: `rpi4`.
+_Avoid_: Edge host, agent host, sandbox
 
 **User**:
 A person's home-manager configuration for one particular machine (`users/<name>/<host>.nix`), the home-manager counterpart to a host. Each person gets one file per machine they use, because their needs differ by machine. A User is the flex point of the chain: a Host pulls it up (declaring it in the Host's leaf), or the flake exposes it directly as a standalone home — in which case the User is the leaf. How a User is wired is not a different concept. A User always configures user-level packages and dotfiles, and owns everything that names the person: home identity (username, homeDirectory, stateVersion) and personal identity (git name/email, ssh key material).
