@@ -22,8 +22,8 @@
     # Registers the Umbriel session for the greeter (ADR 0005). The module
     # pulls in Umbriel's own portal (screencast) plus the GTK portal, sets
     # config.umbriel itself, and enables polkit (via wayland-session.nix);
-    # the user config lives unmanaged in ~/.config/umbriel/config.toml
-    # (live-reloadable, no rebuild needed).
+    # the user config comes from the home profile (profiles/home/umbriel.nix),
+    # with a writable ~/.config/umbriel/config.toml on top for experiments.
     umbriel.enable = true;
   };
 
