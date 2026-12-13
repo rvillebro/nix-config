@@ -4,13 +4,23 @@ The tailnet policy that keeps satellites apart from core hosts (#73, #76). With
 it, a compromised satellite can't reach atlas's SSH or any other core service
 over the tailnet. Core hosts are tagged `tag:core` (atlas, xps13) and
 satellites `tag:satellite` (rpi4). Core hosts reach satellites on every port.
-Satellites reach core hosts only on the service ports they need, which today
-is MQTT (1883). The owner's own untagged devices (the phone and anything else
-logged in as the owner) keep reaching everything.
+Satellites get no outbound grants at all. The owner's own untagged devices
+(the phone and anything else logged in as the owner) keep reaching everything.
 
-The hosts keep trusting `tailscale0` in their firewalls, because this policy
-does the restricting. It is not managed as code: the text below is the source
-of truth, and the owner pastes it into the admin console by hand.
+Machines at home talk to each other over the LAN; Tailscale is only for
+reaching them from outside home. The policy still matters for two reasons:
+
+- **The firewalls trust `tailscale0`.** Atlas and rpi4 open every port on
+  the tailnet interface, so without this policy rpi4 could reach every port
+  on atlas over the tailnet, not just the few that are open on the LAN.
+- **Tailnet identity is cryptographic; LAN addresses are not.** A tailnet
+  peer is who its node key says it is, while a LAN address can be spoofed.
+
+Restricting the LAN side (what rpi4 can reach on atlas at home) is tracked in
+#83.
+
+The policy is not managed as code: the text below is the source of truth, and
+the owner pastes it into the admin console by hand.
 
 ## Policy
 
@@ -38,16 +48,9 @@ of truth, and the owner pastes it into the admin console by hand.
 		// zigbee2mqtt web UI on 8080, ...).
 		{"src": ["tag:core"], "dst": ["tag:satellite"], "ip": ["*"]},
 
-		// Satellites reach core hosts only on the service ports they need.
-		// Today: Mosquitto on atlas (MQTT, 1883), for zigbee2mqtt on rpi4.
-		// This targets all of tag:core rather than atlas alone. Scoping it to
-		// atlas would need either a host alias with atlas's tailnet IP
-		// (hardcoded, and silently wrong if the node is re-added) or a
-		// third, atlas-only tag. xps13 runs no MQTT broker, so 1883 on xps13
-		// leads nowhere; revisit with a per-service tag if core hosts grow
-		// services that satellites must not reach.
-		// Satellites get no grant to each other or to the owner's devices.
-		{"src": ["tag:satellite"], "dst": ["tag:core"], "ip": ["tcp:1883"]},
+		// Satellites get no grants: not to core hosts, not to each other,
+		// not to the owner's devices. Home traffic (zigbee2mqtt to
+		// Mosquitto on atlas) goes over the LAN, not the tailnet.
 	],
 
 	// No "ssh" section: the hosts run OpenSSH, not Tailscale SSH.
@@ -56,14 +59,13 @@ of truth, and the owner pastes it into the admin console by hand.
 
 Notes on what the policy does and doesn't cover:
 
-- **zigbee2mqtt doesn't use the tailnet today.** rpi4 reaches Mosquitto at
-  `mqtt://atlas.lan:1883` over the LAN (`hosts/rpi4/default.nix`), so the 1883
-  grant only matters if that ever moves to the tailnet. It is kept so that a
-  switch to the tailnet doesn't need a policy change, and because it is the
-  only port rpi4 talks to atlas on. Nothing else in `hosts/rpi4` points at
-  atlas.
+- **zigbee2mqtt uses the LAN.** rpi4 reaches Mosquitto at
+  `mqtt://atlas.lan:1883` over the LAN (`hosts/rpi4/default.nix`), so it
+  needs no grant. It must not be moved to the tailnet. Nothing else in
+  `hosts/rpi4` points at atlas.
 - **The LAN is out of scope.** The policy only gates tailnet traffic. rpi4 can
-  still reach atlas's LAN-open ports (SSH 22, 1883, 8123, 21063) over the LAN.
+  still reach atlas's LAN-open ports (SSH 22, 1883, 8123, 21063) over the LAN;
+  #83 covers that side.
 - **DNS keeps working.** MagicDNS is answered locally by each node's
   `100.100.100.100` resolver and isn't gated by grants, so satellites keep
   resolving tailnet names. No host in the repo sets custom DNS, subnet routes
@@ -101,12 +103,13 @@ Notes on what the policy does and doesn't cover:
 4. **Verify** (each from the named host, over the tailnet):
    - atlas can SSH to rpi4: `ssh rpi4 true` from atlas.
    - xps13 can SSH to rpi4: `ssh rpi4 true` from xps13.
-   - rpi4 can't open SSH to atlas over the tailnet. From rpi4,
-     `timeout 5 bash -c "</dev/tcp/$(tailscale ip -4 atlas)/22"` must fail
-     (time out), while
-     `timeout 5 bash -c "</dev/tcp/$(tailscale ip -4 atlas)/1883"` succeeds.
-     Use the tailnet IP: `ssh atlas` may resolve to the LAN address.
-   - zigbee2mqtt on rpi4 stays connected to Mosquitto on atlas:
+   - rpi4 can't reach atlas over the tailnet on any port. From rpi4, both
+     `timeout 5 bash -c "</dev/tcp/$(tailscale ip -4 atlas)/22"` and
+     `timeout 5 bash -c "</dev/tcp/$(tailscale ip -4 atlas)/1883"` must fail
+     (time out). Use the tailnet IP: `ssh atlas` may resolve to the LAN
+     address.
+   - zigbee2mqtt on rpi4 stays connected to Mosquitto on atlas (via
+     `atlas.lan`):
      `journalctl -u zigbee2mqtt -n 50` on rpi4 shows no MQTT disconnects, and
      Zigbee devices still update in Home Assistant on atlas.
    - Your phone still reaches atlas, xps13 and rpi4 (e.g. herdr over SSH to

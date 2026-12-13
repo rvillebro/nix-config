@@ -38,11 +38,13 @@ atlas, and given no deploy rights).
    commits are later deployed to core hosts), and no checkouts of private
    repos.
 4. **Tailscale isolation.** Satellites are tagged `tag:satellite` and core
-   hosts `tag:core`. Core may reach satellites on all ports; satellites may
-   reach core only on the service ports they need (today MQTT 1883 on
-   atlas). The policy text lives in `docs/tailscale-policy.md` and is applied
-   by hand in the admin console. The hosts keep trusting `tailscale0`; the
-   ACL does the restricting.
+   hosts `tag:core`. Core may reach satellites on all ports; satellites get
+   no outbound grants. The policy text lives in `docs/tailscale-policy.md`
+   and is applied by hand in the admin console. The hosts keep trusting
+   `tailscale0`; the ACL does the restricting. Home traffic between machines
+   (such as zigbee2mqtt on rpi4 to Mosquitto on atlas) goes over the LAN;
+   Tailscale is only for reaching them from outside home. The LAN side is
+   restricted separately: host firewalls (#83) and, later, a VLAN.
 5. **Deploys only through `scripts/deploy-satellite`, run from atlas.** It
    builds on atlas, runs `nixos-rebuild test`, checks a fresh SSH connection
    with `sudo -n true`, and only then runs `switch`. `test` and `switch` both
@@ -81,7 +83,8 @@ the same wrapper, with `--ask-sudo-password`.
   - it enables `services.openssh` and has a `nixosConfigurations` entry;
   - it is added to `SATELLITES` in `scripts/deploy-satellite`;
   - it is tagged `tag:satellite` in the Tailscale admin console and listed in
-    `docs/tailscale-policy.md`, with any service ports it needs on core hosts;
+    `docs/tailscale-policy.md` (it gets no grants; services it needs on core
+    hosts are reached over the LAN);
   - it is listed under Satellite in `CONTEXT.md` and in AGENTS.md's
     "Deploying a satellite";
   - the owner bootstraps it once with
