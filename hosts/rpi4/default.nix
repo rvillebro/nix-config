@@ -5,7 +5,6 @@
   inputs,
   outputs,
   config,
-  lib,
   pkgs,
   ...
 }: {
@@ -72,13 +71,9 @@
   environment.systemPackages = [pkgs.unstable.herdr-core];
 
   services = {
-    # Only the nix-managed keys (users.users.rav above) count: keys added by
-    # hand to ~/.ssh/authorized_keys are ignored. mkForce because the openssh
-    # module's default list includes that file.
-    openssh = {
-      enable = true;
-      authorizedKeysFiles = lib.mkForce ["/etc/ssh/authorized_keys.d/%u"];
-    };
+    # Only the nix-managed keys (users.users.rav above) count: the satellite
+    # profile turns off ~/.ssh/authorized_keys.
+    openssh.enable = true;
     tailscale = {
       enable = true;
       openFirewall = true;

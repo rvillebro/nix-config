@@ -25,11 +25,13 @@ atlas, and given no deploy rights).
 
 1. **Passwordless sudo for wheel and hardened sshd** (keys only, no
    keyboard-interactive login, no root login), set by importing
-   `profiles/nixos/satellite.nix`. The Profile sets no identity.
+   `profiles/nixos/satellite.nix`. The Profile also sets
+   `services.openssh.authorizedKeysInHomedir = false`, a plain value (ADR
+   0006), so sshd reads only the nix-managed file and keys added by hand to
+   `~/.ssh/authorized_keys` are ignored. The Profile sets no identity.
 2. **Keys only from core hosts and the owner's phone**, declared in the Host
-   leaf (`users.users.rav.openssh.authorizedKeys.keys`). sshd reads only the
-   nix-managed file, so keys added by hand to `~/.ssh/authorized_keys` are
-   ignored. Every key listed is root on the satellite.
+   leaf (`users.users.rav.openssh.authorizedKeys.keys`). Every key listed is
+   root on the satellite.
 3. **No outbound credentials** apart from narrow service credentials, such as
    the Mosquitto password, which only allows MQTT. In particular no SSH key
    registered on GitHub (a satellite could otherwise push to this repo, whose
@@ -43,8 +45,11 @@ atlas, and given no deploy rights).
    ACL does the restricting.
 5. **Deploys only through `scripts/deploy-satellite`, run from atlas.** It
    builds on atlas, runs `nixos-rebuild test`, checks a fresh SSH connection
-   with `sudo -n true`, and only then runs `switch`. A config that breaks SSH
-   or sudo is never made the boot default, so a power cycle recovers. It
+   with `sudo -n true`, and only then runs `switch`. `test` and `switch` both
+   deploy the store path built in the first step (`--store-path`), so what
+   becomes the boot default is exactly what passed the check. A config that
+   breaks SSH or sudo is never made the boot default, so a power cycle
+   recovers. It
    deploys the working tree as it is, so satellites can be used to
    experiment. Deploying from xps13 is not supported, so atlas does not have
    to trust xps13 as a build client.
@@ -69,9 +74,19 @@ the same wrapper, with `--ask-sudo-password`.
 
 ## Consequences
 
-- A new Satellite imports `profiles/nixos/satellite.nix`, declares its keys
-  in its Host leaf, is added to `SATELLITES` in the wrapper, and gets
-  `tag:satellite` in Tailscale.
+- Adding a new Satellite takes all of these:
+  - its Host leaf imports `profiles/nixos/satellite.nix` and declares
+    `users.users.rav` in `wheel` with `openssh.authorizedKeys.keys` listing
+    only core hosts and the owner's phone;
+  - it enables `services.openssh` and has a `nixosConfigurations` entry;
+  - it is added to `SATELLITES` in `scripts/deploy-satellite`;
+  - it is tagged `tag:satellite` in the Tailscale admin console and listed in
+    `docs/tailscale-policy.md`, with any service ports it needs on core hosts;
+  - it is listed under Satellite in `CONTEXT.md` and in AGENTS.md's
+    "Deploying a satellite";
+  - the owner bootstraps it once with
+    `scripts/deploy-satellite <host> --ask-sudo-password`, after atlas's key
+    can log in.
 - Every key on a satellite's list is root there; adding one is a decision
   reviewed in git.
 - The wrapper's lockout check is the only safety net. There is no automatic
