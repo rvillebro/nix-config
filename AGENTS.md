@@ -52,9 +52,12 @@ scripts/deploy-satellite rpi4
 
 It deploys the working tree as it is (uncommitted changes included): it builds
 on atlas, runs `nixos-rebuild test` on the satellite, checks that a fresh SSH
-connection with `sudo -n true` still works, and only then runs `switch`. Extra
-arguments go to `nixos-rebuild`.
+connection with `sudo -n true` still works, and only then runs `switch`. Both
+`test` and `switch` deploy the store path it built. Extra arguments go to
+`nixos-rebuild`.
 
+- The flake only sees git-tracked files: `git add` new files before deploying,
+  or the build leaves them out.
 - Use only this wrapper. Don't call `nixos-rebuild --target-host` yourself, and
   never use it against a core host.
 - If the lockout check fails, stop and tell the owner: the new config is active
