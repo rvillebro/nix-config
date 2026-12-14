@@ -1,7 +1,6 @@
 # rpi4 host leaf: the complete inventory of the machine — its profiles, its
-# hardware, and the Users it declares — plus the binance module wiring, the
-# Zigbee2MQTT bridge (ADR 0008), and the handful of plain per-box overrides
-# true of this box.
+# hardware, and the Users it declares — plus the Zigbee2MQTT bridge
+# (ADR 0008) and the handful of plain per-box overrides true of this box.
 {
   inputs,
   outputs,
@@ -26,18 +25,6 @@
   home-manager.users.rav = import ../../users/rav/rpi4.nix;
 
   nix.settings.trusted-users = ["rav"];
-
-  myConfig.binance-collector = {
-    stream = {
-      enable = true;
-      configFile = ./binance/stream_config.json;
-    };
-    rest = {
-      enable = true;
-      configFile = ./binance/rest_config.json;
-    };
-    readers = ["rav"];
-  };
 
   boot = {
     # Kernel comes from nixos-hardware's raspberry-pi-4 module (nixpkgs
