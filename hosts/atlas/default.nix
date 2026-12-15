@@ -8,7 +8,11 @@
   config,
   pkgs,
   ...
-}: {
+}: let
+  # rpi4's Wi-Fi (wlan0) and Ethernet (end0) MACs, for the satellite-lan
+  # table below.
+  rpi4Macs = "dc:a6:32:19:b9:f9, dc:a6:32:19:b9:f8";
+in {
   imports = [
     inputs.disko.nixosModules.disko
     (import ./disko.nix {})
@@ -48,7 +52,7 @@
     # Satellite isolation on the LAN (ADR 0010, #83): rpi4 may open only
     # MQTT (1883) to atlas; every other new connection from it is dropped.
     # Replies to connections atlas opens (SSH deploys) are unaffected.
-    # Matched on rpi4's Wi-Fi MAC rather than an address, so it covers IPv4
+    # Matched on rpi4's MACs (Wi-Fi and Ethernet) rather than an address, so it covers IPv4
     # and its rotating IPv6 privacy addresses without a DHCP reservation.
     # Defense in depth only: root on rpi4 can change its MAC. The real
     # boundary is that a satellite holds no credentials; a VLAN on the
@@ -61,8 +65,8 @@
         content = ''
           chain input {
             type filter hook input priority -5; policy accept;
-            ether saddr dc:a6:32:19:b9:f9 ct state new tcp dport 1883 accept
-            ether saddr dc:a6:32:19:b9:f9 ct state new counter drop
+            ether saddr { ${rpi4Macs} } ct state new tcp dport 1883 accept
+            ether saddr { ${rpi4Macs} } ct state new counter drop
           }
         '';
       };

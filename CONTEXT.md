@@ -41,7 +41,7 @@ A Host that holds what the owner cares about, so no agent gets a password-free p
 _Avoid_: Main host, primary, trusted host
 
 **Satellite**:
-A small, exposable Host that any agent on atlas may redeploy without a password, through `scripts/deploy-satellite` (ADR 0010). It imports the satellite Profile (passwordless sudo for wheel, keys-only sshd), accepts SSH only from the keys its Host leaf lists (core hosts and the owner's phone), holds no outbound credentials apart from narrow service credentials, and reaches core hosts over Tailscale only on the service ports it needs. Currently: `rpi4`.
+A small, exposable Host that any agent on atlas may redeploy without a password, through `scripts/deploy-satellite` (ADR 0010). It imports the satellite Profile (passwordless sudo for wheel, keys-only sshd), accepts SSH only from the keys its Host leaf lists (core hosts and the owner's phone), holds no outbound credentials apart from narrow service credentials, gets no Tailscale grants, and reaches core hosts over the LAN only on the service ports it needs (filtered on atlas by the satellite's MAC). Currently: `rpi4`.
 _Avoid_: Edge host, agent host, sandbox
 
 **User**:
