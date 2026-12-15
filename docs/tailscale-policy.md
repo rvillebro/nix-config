@@ -16,8 +16,8 @@ reaching them from outside home. The policy still matters for two reasons:
 - **Tailnet identity is cryptographic; LAN addresses are not.** A tailnet
   peer is who its node key says it is, while a LAN address can be spoofed.
 
-Restricting the LAN side (what rpi4 can reach on atlas at home) is tracked in
-#83.
+On the LAN, atlas drops every new connection from rpi4 except MQTT (1883),
+matched on rpi4's MACs (#83, ADR 0010).
 
 The policy is not managed as code: the text below is the source of truth, and
 the owner pastes it into the admin console by hand.
@@ -63,9 +63,9 @@ Notes on what the policy does and doesn't cover:
   `mqtt://atlas.lan:1883` over the LAN (`hosts/rpi4/default.nix`), so it
   needs no grant. It must not be moved to the tailnet. Nothing else in
   `hosts/rpi4` points at atlas.
-- **The LAN is out of scope.** The policy only gates tailnet traffic. rpi4 can
-  still reach atlas's LAN-open ports (SSH 22, 1883, 8123, 21063) over the LAN;
-  #83 covers that side.
+- **The LAN is out of scope here.** The policy only gates tailnet traffic. On
+  the LAN, atlas's `satellite-lan` nftables table lets rpi4 open only 1883
+  (#83).
 - **DNS keeps working.** MagicDNS is answered locally by each node's
   `100.100.100.100` resolver and isn't gated by grants, so satellites keep
   resolving tailnet names. No host in the repo sets custom DNS, subnet routes

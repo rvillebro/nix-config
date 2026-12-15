@@ -43,8 +43,12 @@ atlas, and given no deploy rights).
    and is applied by hand in the admin console. The hosts keep trusting
    `tailscale0`; the ACL does the restricting. Home traffic between machines
    (such as zigbee2mqtt on rpi4 to Mosquitto on atlas) goes over the LAN;
-   Tailscale is only for reaching them from outside home. The LAN side is
-   restricted separately: host firewalls (#83) and, later, a VLAN.
+   Tailscale is only for reaching them from outside home. On the LAN, atlas
+   drops every new connection from a satellite except the service ports it
+   needs (today MQTT 1883), matched on the satellite's MAC in an nftables
+   table in atlas's Host leaf (#83). That is defense in depth only, since
+   root on a satellite can change its MAC; a VLAN on the router would be the
+   real LAN boundary.
 5. **Deploys only through `scripts/deploy-satellite`, run from atlas.** It
    builds on atlas, runs `nixos-rebuild test`, checks a fresh SSH connection
    with `sudo -n true`, and only then runs `switch`. `test` and `switch` both
@@ -85,6 +89,8 @@ the same wrapper, with `--ask-sudo-password`.
   - it is tagged `tag:satellite` in the Tailscale admin console and listed in
     `docs/tailscale-policy.md` (it gets no grants; services it needs on core
     hosts are reached over the LAN);
+  - its Wi-Fi or Ethernet MAC gets the same rules in atlas's `satellite-lan`
+    nftables table, opening only the ports it needs;
   - it is listed under Satellite in `CONTEXT.md` and in AGENTS.md's
     "Deploying a satellite";
   - the owner bootstraps it once with
