@@ -13,6 +13,7 @@
     inputs.hardware.nixosModules.raspberry-pi-4
     ../../profiles/nixos/base.nix
     ../../profiles/nixos/server.nix
+    ../../profiles/nixos/satellite.nix
     outputs.nixosModules
   ];
 
@@ -21,6 +22,16 @@
     isNormalUser = true;
     description = "Rasmus Villebro";
     extraGroups = ["wheel"];
+    # Satellite (ADR 0010): wheel has passwordless sudo, so every key here is
+    # root on this box. Only core hosts and the owner's phone (herdr).
+    openssh.authorizedKeys.keys = [
+      # atlas
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM+ASWxPmbc8FIcpGTf/UhR6XVcNRiKOevlY+9cB5lAR rav@atlas"
+      # xps13
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJrdj+7K7UUybLCi/MQrk4JTVQsbIFNbCAdlovPLB/qy rasmus-villebro@hotmail.com"
+      # The owner's phone (herdr)
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHQUmHd14aU+h0IDgGxAALWuEKSm5bDAQWxZ4aDsACF0 herdr-mobile"
+    ];
   };
   home-manager.users.rav = import ../../users/rav/rpi4.nix;
 
@@ -60,6 +71,8 @@
   environment.systemPackages = [pkgs.unstable.herdr-core];
 
   services = {
+    # Only the nix-managed keys (users.users.rav above) count: the satellite
+    # profile turns off ~/.ssh/authorized_keys.
     openssh.enable = true;
     tailscale = {
       enable = true;

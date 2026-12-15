@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Deploy a Satellite (ADR 0010) from atlas, with a lockout check.
+#
+# Usage: scripts/deploy-satellite <host> [nixos-rebuild flags...]
+#        e.g. scripts/deploy-satellite rpi4
+#             scripts/deploy-satellite rpi4 --ask-sudo-password   # bootstrap
+#
+# Deploys the working tree as it is (uncommitted changes included):
+#   1. Build the Host's toplevel on atlas.
+#   2. `nixos-rebuild test` of that exact store path on the satellite: activate
+#      it, but leave the boot default alone.
+#   3. Over a fresh SSH connection, check that key login and `sudo -n true`
+#      still work, and that the new generation is the one running.
+#   4. Only then `nixos-rebuild switch` of the same store path, making it the
+#      boot default.
+# Steps 2 and 4 use `--store-path`, so nothing is re-evaluated after step 1.
+# If step 2 or 3 fails, a power cycle boots the previous generation.
+#
+# Extra flags are passed to both nixos-rebuild calls, except that a sudo
+# password prompt (--ask-sudo-password, --ask-elevate-password, -S) only goes
+# to step 2: step 3 has just proved passwordless sudo works, so the password
+# is asked for once.
+set -euo pipefail
+
+# Hosts that import profiles/nixos/satellite.nix. Core hosts are never
+# deployed by this script.
+SATELLITES=(rpi4)
+
+die() {
+  echo "deploy-satellite: $*" >&2
+  exit 1
+}
+
+[[ $# -ge 1 ]] || die "usage: $(basename "$0") <host> [nixos-rebuild flags...]"
+host=$1
+shift
+
+is_satellite=false
+for s in "${SATELLITES[@]}"; do
+  [[ $host == "$s" ]] && is_satellite=true
+done
+$is_satellite || die "'$host' is not a satellite (satellites: ${SATELLITES[*]})"
+
+[[ $(hostname) == atlas ]] || die "run this from atlas (this is $(hostname))"
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+target="rav@$host"
+
+switch_flags=()
+for f in "$@"; do
+  case $f in
+  --ask-sudo-password | --ask-elevate-password | -S) ;;
+  *) switch_flags+=("$f") ;;
+  esac
+done
+
+echo "==> 1/4 Building $host on atlas"
+built=$(nix build --no-link --print-out-paths "$repo#nixosConfigurations.$host.config.system.build.toplevel")
+echo "    $built"
+
+echo "==> 2/4 Activating temporarily (nixos-rebuild test) on $target"
+nixos-rebuild test --store-path "$built" --target-host "$target" --sudo "$@" ||
+  die "'nixos-rebuild test' failed on $host; the boot default is untouched.
+If $host is unreachable or half-activated, power-cycle it to restore the
+previous generation, then fix the config before deploying again."
+
+echo "==> 3/4 Checking a fresh SSH connection and passwordless sudo"
+# ControlPath=none: never reuse a multiplexed connection from step 2.
+# BatchMode=yes: no password prompts, so only key login counts.
+if ! running=$(ssh -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=15 \
+  "$target" 'sudo -n true && readlink -f /run/current-system'); then
+  die "lockout check failed: a fresh 'ssh $target sudo -n true' did not succeed.
+The new config is active but NOT the boot default. Power-cycle $host to
+restore the previous generation, then fix the config before deploying again."
+fi
+[[ $running == "$built" ]] ||
+  die "$host is running $running, expected $built. Not switching;
+power-cycle $host to restore the boot default."
+
+echo "==> 4/4 Making it the boot default (nixos-rebuild switch)"
+nixos-rebuild switch --store-path "$built" --target-host "$target" --sudo \
+  ${switch_flags[@]+"${switch_flags[@]}"}
+
+echo "==> $host deployed: $built"

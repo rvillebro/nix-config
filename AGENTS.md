@@ -29,7 +29,7 @@ In nix modules, write all options under the same top-level attribute together in
 
 ### Updating a NixOS host
 
-To apply config changes to a NixOS machine (xps13, rpi4, nixos-wsl), run from the repo root:
+To apply config changes to a NixOS machine from that machine (atlas, xps13, nixos-wsl), run from the repo root:
 
 ```
 nixos-rebuild switch --sudo --flake .
@@ -37,6 +37,34 @@ nixos-rebuild switch --sudo --flake .
 
 `--flake .` selects the `nixosConfiguration` matching the current hostname, so no
 `#<host>` suffix is needed. Do not use plain `sudo nixos-rebuild` here.
+
+On core hosts (atlas, xps13) the owner runs `switch`; agents only build and diff.
+Satellites (rpi4) are deployed from atlas instead, see below.
+
+### Deploying a satellite
+
+A Satellite (rpi4) may be redeployed by any agent on atlas without asking, with
+this one command from the repo root (ADR 0010):
+
+```
+scripts/deploy-satellite rpi4
+```
+
+It deploys the working tree as it is (uncommitted changes included): it builds
+on atlas, runs `nixos-rebuild test` on the satellite, checks that a fresh SSH
+connection with `sudo -n true` still works, and only then runs `switch`. Both
+`test` and `switch` deploy the store path it built. Extra arguments go to
+`nixos-rebuild`.
+
+- The flake only sees git-tracked files: `git add` new files before deploying,
+  or the build leaves them out.
+- Use only this wrapper. Don't call `nixos-rebuild --target-host` yourself, and
+  never use it against a core host.
+- If the lockout check fails, stop and tell the owner: the new config is active
+  but not the boot default, and a power cycle of the satellite restores the
+  previous generation.
+- Don't add SSH keys, outbound credentials or private checkouts to a satellite,
+  and don't widen its Tailscale access (`docs/tailscale-policy.md`).
 
 ### Verifying a config change
 
