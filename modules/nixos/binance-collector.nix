@@ -129,13 +129,16 @@ in {
 
     # The service user is a system user whose primary group is the module's
     # group; reader users are members of the group via its member list.
-    users.users.${cfg.user} = {
-      isSystemUser = true;
-      group = cfg.group;
-    };
+    # Declared only on hosts that run a collector.
+    users = lib.mkIf (cfg.stream.enable || cfg.rest.enable) {
+      users.${cfg.user} = {
+        isSystemUser = true;
+        group = cfg.group;
+      };
 
-    users.groups.${cfg.group} = {
-      members = cfg.readers;
+      groups.${cfg.group} = {
+        members = cfg.readers;
+      };
     };
 
     systemd.services = lib.mkMerge [
