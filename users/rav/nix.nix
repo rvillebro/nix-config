@@ -5,7 +5,10 @@
   ...
 }: {
   nixpkgs = {
-    overlays = [outputs.overlays.unstable-packages];
+    overlays = [
+      outputs.overlays.unstable-packages
+      outputs.overlays.unstable-small-packages
+    ];
     config.allowUnfree = true;
   };
 

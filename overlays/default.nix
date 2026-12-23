@@ -20,4 +20,14 @@
       config.allowUnfree = true;
     };
   };
+
+  # Same as above for nixos-unstable-small, accessible through
+  # 'pkgs.unstable-small'. It advances faster than nixos-unstable (fewer
+  # channel tests), at the cost of thinner binary cache coverage.
+  unstable-small-packages = final: _prev: {
+    unstable-small = import inputs.nixpkgs-unstable-small {
+      system = final.stdenv.hostPlatform.system;
+      config.allowUnfree = true;
+    };
+  };
 }
