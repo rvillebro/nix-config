@@ -40,6 +40,6 @@
   };
   programs.claude-code = {
     enable = true;
-    package = pkgs.unstable.claude-code;
+    package = pkgs.unstable-small.claude-code;
   };
 }
