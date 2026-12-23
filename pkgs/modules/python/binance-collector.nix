@@ -4,29 +4,30 @@
   hatchling,
   pytestCheckHook,
   aiohttp,
-  polars,
   typer,
-  python-slugify,
+  rich,
   pydantic,
   pytest-asyncio,
   binance-core,
   sd-notify,
-  crypticSrc,
+  binanceCollectorSrc,
 }:
 buildPythonApplication rec {
   pname = "binance-collector";
   version = "1.0.0";
   pyproject = true;
 
-  src = crypticSrc + "/apps/binance-collector-py";
+  # Unpack the whole workspace: the pytest config lives in its root pyproject.toml,
+  # which also deselects the live Binance tests (the sandbox has no network).
+  src = binanceCollectorSrc;
+  sourceRoot = "${src.name}/apps/binance-collector";
 
   build-system = [hatchling];
 
   dependencies = [
     aiohttp
-    polars
     typer
-    python-slugify
+    rich
     pydantic
     binance-core
     sd-notify
@@ -35,12 +36,6 @@ buildPythonApplication rec {
   nativeCheckInputs = [
     pytestCheckHook
     pytest-asyncio
-  ];
-
-  # Live tests hit Binance endpoints; the build sandbox has no network.
-  disabledTestPaths = [
-    "tests/integration/test_live_cli.py"
-    "tests/integration/test_live_collectors.py"
   ];
 
   pythonImportsCheck = ["binance_collector"];

@@ -5,14 +5,17 @@
   hatchling,
   aiohttp,
   pytest-asyncio,
-  crypticSrc,
+  binanceCollectorSrc,
 }:
 buildPythonPackage rec {
   pname = "binance-core";
   version = "0.1.0";
   pyproject = true;
 
-  src = crypticSrc + "/packages/binance-core";
+  # Unpack the whole workspace: the pytest config lives in its root pyproject.toml,
+  # which also deselects the live Binance tests (the sandbox has no network).
+  src = binanceCollectorSrc;
+  sourceRoot = "${src.name}/packages/binance-core";
   build-system = [hatchling];
 
   dependencies = [aiohttp];
@@ -21,9 +24,6 @@ buildPythonPackage rec {
     pytestCheckHook
     pytest-asyncio
   ];
-
-  # Live tests hit data-stream.binance.vision; the build sandbox has no network.
-  disabledTestPaths = ["tests/integration/test_live_websocket.py"];
 
   pythonImportsCheck = ["binance_core"];
 
