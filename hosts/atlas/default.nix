@@ -1,7 +1,6 @@
 # Headless server. Home Assistant moved here from rpi4 via the
 # home-assistant module (the Zigbee dongle stays on rpi4); hermes runs as a
-# microvm. The Binance collector moved here from rpi4, so the private
-# `cryptic` source is only ever fetched on atlas.
+# microvm. The Binance collector moved here from rpi4.
 {
   inputs,
   outputs,
