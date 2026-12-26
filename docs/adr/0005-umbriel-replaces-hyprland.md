@@ -36,7 +36,10 @@ the shell already targets it.
   ext-idle-notify-v1, which Umbriel implements, and DPMS goes through
   `umbriel msg dpms-off`/`dpms-on` instead of hyprctl. Locking still goes
   through `loginctl lock-session` → Noctalia's lock screen.
-- `services.hyprpolkitagent` is kept: the agent is compositor-agnostic.
+- `services.hyprpolkitagent` is dropped for Noctalia's built-in polkit agent
+  (`shell.polkit_agent`). It was first kept as compositor-agnostic, but it
+  crashed at every login: it binds layer-shell version 5 and Umbriel offers 4
+  (found 2026-12-26).
 - Clipboard history keeps working via the `wl-paste --watch cliphist store`
   autostart, now in the user's config.toml (previously a Hyprland exec-once).
 - The user config stays unmanaged, per the trial's design: live-reloadable,

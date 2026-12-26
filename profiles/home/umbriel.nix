@@ -97,11 +97,6 @@ in {
     gtk.enable = true;
   };
 
-  # Privilege prompts (pkexec/sudo GUI) need an agent in the session; the
-  # packaged user service covers it. Compositor-agnostic, so it serves the
-  # Umbriel session too.
-  services.hyprpolkitagent.enable = true;
-
   # GTK colors come from Noctalia's gtk3/gtk4 templates (theme.templates
   # below): at runtime they write ~/.config/gtk-{3,4}.0/noctalia.css plus a
   # gtk.css importing it, and switch the GSettings gtk-theme between adw-gtk3
@@ -143,6 +138,9 @@ in {
       settings = {
         shell = {
           font_family = "FiraCode Nerd Font";
+          # Privilege prompts (pkexec and other polkit requests) need an agent in
+          # the session; Noctalia has one built in, off by default.
+          polkit_agent = true;
           # Soft rather than glass: panels mostly open over text-heavy
           # windows, where glass lets the text behind show through.
           panel.transparency_mode = "soft";
