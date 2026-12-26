@@ -55,9 +55,15 @@
     firewall.enable = false;
   };
 
-  services.tailscale = {
-    enable = true;
-    openFirewall = true;
+  services = {
+    # Firmware updates from LVFS. Only makes them available; installing one is
+    # always a manual `fwupdmgr update`.
+    fwupd.enable = true;
+
+    tailscale = {
+      enable = true;
+      openFirewall = true;
+    };
   };
 
   # xps13-specific nixpkgs additions (appended to the shared base overlays).
