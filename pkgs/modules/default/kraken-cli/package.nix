@@ -3,7 +3,9 @@
   rustPlatform,
   fetchFromGitHub,
   aws-lc,
+  cacert,
   pkg-config,
+  python3,
   versionCheckHook,
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -29,6 +31,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
   nativeBuildInputs = [pkg-config];
   # nixpkgs makes aws-lc-sys link the system library instead of its vendored copy.
   buildInputs = [aws-lc];
+
+  # The plugin tests run generated Python scripts.
+  nativeCheckInputs = [python3];
+  # The HTTP client refuses to start without CA certificates, even in offline tests.
+  # buildRustPackage sets an empty RUST_LOG, which hides warnings the tests expect.
+  preCheck = ''
+    export SSL_CERT_FILE=${cacert}/etc/ssl/certs/ca-bundle.crt
+    unset RUST_LOG
+  '';
 
   nativeInstallCheckInputs = [versionCheckHook];
   versionCheckProgram = "${placeholder "out"}/bin/kraken";
