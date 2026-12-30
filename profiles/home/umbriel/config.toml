@@ -180,6 +180,7 @@ follows_mouse = "sloppy" # "off", "sloppy", or "always"; always also refocuses a
 "Mod+Return" = { action = "spawn ghostty +new-window", repeat = false }
 "Mod+B" = { action = "spawn firefox", repeat = false }
 "Mod+E" = { action = "spawn umbriel-focus-or-spawn herdr-app herdr-app", repeat = false }
+"Mod+Shift+E" = { action = "spawn luciole", repeat = false }
 "Mod+C" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
 "Mod+Tab" = "spawn noctalia msg window-switcher hold"
 "Mod+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse"
