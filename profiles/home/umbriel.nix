@@ -91,6 +91,7 @@ in {
   ];
 
   home.pointerCursor = {
+    enable = true;
     package = pkgs.everforest-cursors;
     name = cursorName;
     size = cursorSize;
