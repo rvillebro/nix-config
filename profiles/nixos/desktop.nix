@@ -27,6 +27,14 @@
     umbriel.enable = true;
   };
 
+  # File manager, from the Noctalia/Umbriel team; recolored by Noctalia's luciole
+  # template (profiles/home/umbriel.nix). Only in unstable so far. Opened from the
+  # launcher or Mod+Shift+E (profiles/home/umbriel/config.toml).
+  environment.systemPackages = [pkgs.unstable.luciole];
+  # Without this, folders open in Zed, which also claims inode/directory. Set
+  # system-wide so ~/.config/mimeapps.list stays writable by apps.
+  xdg.mime.defaultApplications."inode/directory" = "dev.noctalia.luciole.desktop";
+
   fonts.packages = with pkgs; [
     nerd-fonts.fira-code
   ];
@@ -50,6 +58,8 @@
     # apps, and throttled (nixos-hardware xps-13-9370) crashes on start
     # without the org.freedesktop.UPower D-Bus name.
     upower.enable = true;
+    # Luciole needs GVfs for Trash and network locations.
+    gvfs.enable = true;
 
     # Not a GNOME leftover: greetd's PAM config unlocks the keyring at login
     # (enableGnomeKeyring defaults to this option in the greetd module), and

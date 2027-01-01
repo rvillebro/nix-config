@@ -91,6 +91,7 @@ in {
   ];
 
   home.pointerCursor = {
+    enable = true;
     package = pkgs.everforest-cursors;
     name = cursorName;
     size = cursorSize;
@@ -191,12 +192,12 @@ in {
           source = "custom";
           custom_palette = "HinokiMoss";
           # Recolor GTK3/GTK4 apps, Umbriel (window borders, title and tab bars,
-          # overview), Ghostty, Helix and btop from the palette, following the
+          # overview), Ghostty, Helix, btop and Luciole from the palette, following the
           # mode. The umbriel template adds its include to
           # ~/.config/umbriel/config.toml itself; btop.conf is not nix-managed,
           # so the btop template selects its theme there.
           templates = {
-            builtin_ids = ["gtk3" "gtk4" "umbriel" "ghostty" "helix" "btop"];
+            builtin_ids = ["gtk3" "gtk4" "umbriel" "ghostty" "helix" "btop" "luciole"];
             # herdr, herdr-app and Zed: community templates, fetched once from
             # api.noctalia.dev and cached in ~/.local/state/noctalia. Their
             # configs live outside nix: herdr-app and Zed select the noctalia
