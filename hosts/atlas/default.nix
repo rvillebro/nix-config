@@ -152,8 +152,12 @@ in {
     ];
   };
 
-  # Herdr connects over SSH and needs hc on the non-interactive PATH.
-  environment.systemPackages = [pkgs.unstable.herdr-core];
+  environment.systemPackages = [
+    # Herdr connects over SSH and needs hc on the non-interactive PATH.
+    pkgs.unstable.herdr-core
+    # GPU monitor; NVIDIA-only build, the card is the only GPU of interest.
+    pkgs.nvtopPackages.nvidia
+  ];
 
   virtualisation.libvirtd.enable = true;
 
